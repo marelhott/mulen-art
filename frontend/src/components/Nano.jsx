@@ -33,7 +33,7 @@ function PromptField({value, update, placeholder, hint}) {
 function CountField({value, update, label, hint}) {
   const count = clampCount(value);
   return <div className="control-block">
-    <div className="label-row"><Label>{label}</Label><span>{count}</span></div>
+    <Label>{label}</Label>
     <div className="segmented" role="group" aria-label={label}>
       {Array.from({length: NANO_MAX_PER_MODEL}, (_, index) => index + 1).map(n =>
         <button key={n} aria-pressed={count === n} onClick={() => update({count: n})}>{n}</button>)}

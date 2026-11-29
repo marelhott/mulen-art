@@ -547,15 +547,17 @@ svg {
   border-radius: 9px;
 }
 .segmented button {
-  flex: 1;
-  min-width: 0;
-  padding: 8px 5px;
+  flex: 1 1 auto; /* width follows the label, so a long one ("Střední + odchylka") gets room instead of overflowing */
+  min-width: min-content; /* a word is never broken in the middle; only a space can wrap */
+  padding: 8px 4px;
   border-radius: 5px;
   font-size: 11px;
   letter-spacing: 0.7px;
+  line-height: 1.25;
+  text-align: center;
   color: var(--muted);
   font-weight: 700;
-  white-space: nowrap;
+  white-space: normal; /* wraps at a space when the panel is narrow; short labels stay on one line */
 }
 .segmented button[aria-pressed="true"] {
   color: var(--accent-ink);
