@@ -91,3 +91,15 @@ Na přání uživatele ("první možnost", tedy rozbití modelu, ne blur ani dla
 - Testy: `tests/test_glitch.py` (validace, hooky a úklid na falešném UNetu, napojení na Ateliér), `frontend/src/glitchTools.test.js`, doplněk v `nanoTools.test.js`. Celá sada: 191 backend, 52 frontend OK.
 - Ověření na GPU (`scripts/experiments/glitch_check.py`): Ateliér s modulem = experiment (střední odchylka 0,13 až 0,17 z 255); unCLIP: top_suppress 9,9, chan_drop 5,6, sa_identity 1,8 odchylky od kontroly, kontrola po poškození 0,0 (žádný únik).
 - Commitnuto a nasazeno. Zbývá: mulen_mara v kole 2 spustit znovu, pokud je potřeba.
+
+## Breeder: první test (29. 11. 2026)
+
+Záložka "Breeder" (název od uživatele) má napodobit Splicer z Artbreederu. Zatím jen test, v aplikaci nic není.
+
+- Skript `scripts/experiments/breeder_biggan_test.py`, model BigGAN-deep-512 (váhy `biggan-deep-512-pytorch_model.bin` a config ze `s3.amazonaws.com/models.huggingface.co/biggan/`), běží na CPU Macu zhruba 20 s. Potřebuje torch, numpy, Pillow, scipy, pytorch-pretrained-biggan.
+- Listy jsou lokálně v `docs/experiments/breeder/` (mimo git). Geny: 12 hodnot z jednoho obrazu uživatele (modrá opeřená bytost).
+- Pozorování (jeden obraz, 4 šumy, není to důkaz): jen kladné geny = tmavé modročerné ptačí bytosti, k originálu nejblíž; se zápornými geny dosazenými přímo = bílé chlupaté sloupy, se zdvojenými = obelisky. Artbreeder tedy záporné geny nejspíš zpracovává jinak.
+- Přepočet na součet (záporné geny zůstaly) = bytosti podobné lamám.
+- Chaos jako truncation: 0.2 dává čtyři skoro stejné obrazy, 1.0 se rozchází. Křížení přechází plynule; rodič B skončil jako muž v kabátu.
+- List 1 řádek 1 a list 2 řádek 2 mají stejné nastavení.
+- Vzhled je fotografický. Rozhodnutí o pokračování je na uživateli. Navržený další test: záporné geny oříznuté na 0, ×0.25 a ×0.5, a normalizace součtem absolutních hodnot.
