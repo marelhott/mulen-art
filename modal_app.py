@@ -40,7 +40,8 @@ breeder_image = (
     .run_commands(f"mkdir -p /opt/ic_gan && curl -sSfL https://github.com/facebookresearch/ic_gan/archive/{IC_GAN_COMMIT}.tar.gz"
                   " | tar -xz -C /opt/ic_gan --strip-components=1")
     .env({"MODEL_CONFIG_PATH": "/app/config/models.json", "OUTPUTS_DIR": "/outputs", "ARCHIVE_ROOT": "/archives/atelier-archives",
-          "GPU_HOURLY_USD": "0.80", "BREEDER_DIR": "/models/breeder", "BREEDER_CODE_DIR": "/opt/ic_gan"})
+          "GPU_HOURLY_USD": "0.80", "BREEDER_DIR": "/models/breeder", "BREEDER_CODE_DIR": "/opt/ic_gan",
+          "OMP_NUM_THREADS": "2"})  # match the reserved cores; torch would otherwise count the host's
     .add_local_python_source("app_runtime")
     .add_local_dir("config", "/app/config")
 )
