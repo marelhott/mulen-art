@@ -10,6 +10,7 @@ import {
   Images,
   Layers3,
   Combine,
+  Dna,
   Moon,
   PanelRightClose,
   PanelRightOpen,
@@ -39,6 +40,7 @@ import { LibraryDialog } from "./components/LibraryDialog";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { ImageCard } from "./components/ImageCard";
 import { ImageViewer } from "./components/ImageViewer";
+import { BreederControls } from "./components/Breeder";
 import { IconButton, Label, Range, Select } from "./components/controls";
 
 export default function StudioView(p) {
@@ -75,6 +77,7 @@ export default function StudioView(p) {
   const isReimagine = tab === "reimagine";
   const isVari = tab === "vari";
   const isCollage = tab === "collage";
+  const isBreeder = tab === "breeder";
   const updateAtelier = patch => p.setAtelier(current => ({...current, ...patch}));
   const [thumbSize, setThumbSize] = useState(
     () => Number(safeStorage.get("img2img-thumb-size")) || 0,
@@ -127,8 +130,8 @@ export default function StudioView(p) {
     moreRef = useRef(null);
   const closeLibrary = useCallback(() => setLibraryOpen(false), []);
   // One feed per tab; the library holds them all. A pending placeholder (null) belongs to the tab of its own job.
-  const { atelier: atelierItems, reimagine: unclipItems, vari: variItems, collage: collageItems, results: canvasItems } = splitByMode(p.results, p.pendingModes);
-  const unfiltered = tab === "library" ? p.libraryItems : isAtelier ? atelierItems : isReimagine ? unclipItems : isVari ? variItems : isCollage ? collageItems : canvasItems;
+  const { atelier: atelierItems, reimagine: unclipItems, vari: variItems, collage: collageItems, breeder: breederItems, results: canvasItems } = splitByMode(p.results, p.pendingModes);
+  const unfiltered = tab === "library" ? p.libraryItems : isAtelier ? atelierItems : isReimagine ? unclipItems : isVari ? variItems : isCollage ? collageItems : isBreeder ? breederItems : canvasItems;
   // Plátno has no filter bar, so a filter set elsewhere must not silently hide its images.
   const items = filterItems(unfiltered, isCanvas ? { modelId: "", text: "" } : { modelId: filterModel, text: filterText });
   const filtering = !isCanvas && Boolean(filterModel || filterText.trim());
@@ -322,7 +325,7 @@ export default function StudioView(p) {
   const viewerPool =
     p.selectedImage?.context === "library"
       ? p.libraryItems
-      : (isAtelier ? atelierItems : isReimagine ? unclipItems : isVari ? variItems : isCollage ? collageItems : canvasItems).filter(Boolean);
+      : (isAtelier ? atelierItems : isReimagine ? unclipItems : isVari ? variItems : isCollage ? collageItems : isBreeder ? breederItems : canvasItems).filter(Boolean);
   const viewerIndex = viewerPool.findIndex(
     (item) => item.id === p.selectedImage?.id,
   );
@@ -452,6 +455,9 @@ export default function StudioView(p) {
         <button className={isCollage ? "active" : ""} onClick={() => setTab("collage")} title="Koláž — splynutí jednoho až deseti obrázků do jednoho díla">
           <Combine /><span>KOLÁŽ</span>
         </button>
+        <button className={isBreeder ? "active" : ""} onClick={() => setTab("breeder")} title="Breeder — obrázek proměněný do zvolené kategorie (IC-GAN)">
+          <Dna /><span>BREEDER</span>
+        </button>
         <button
           className={tab === "library" ? "active" : ""}
           onClick={() => setTab("library")}
@@ -493,7 +499,7 @@ export default function StudioView(p) {
         </div>
       </header>
       <aside className="left-panel control-panel">
-        {isAtelier ? <AtelierControls atelier={p.atelier} update={updateAtelier} models={p.models} archives={p.archives} archiveStatus={p.archiveStatus} reloadArchives={p.reloadArchives} generating={p.isGenerating} onGenerate={p.handleGenerateAtelier} onAddMix={p.addMix} onRemoveMix={p.removeMix} /> : isVari ? <VariControls value={p.vari} update={patch => p.setVari(current => ({...current, ...patch}))} models={p.nanoModels || []} inputCount={p.inputItems.length} generating={p.isGenerating} onGenerate={p.handleGenerateVari} inputBlock={inputBlock} showModels={!rightOpen} /> : isCollage ? <CollageControls value={p.collage} update={patch => p.setCollage(current => ({...current, ...patch}))} models={p.nanoModels || []} inputCount={p.inputItems.length} generating={p.isGenerating} onGenerate={p.handleGenerateCollage} inputBlock={inputBlock} /> : isReimagine ? <ReimagineControls value={p.reimagine} update={patch => p.setReimagine(current => ({...current, ...patch}))} inputCount={p.inputItems.length} generating={p.isGenerating} onGenerate={p.handleGenerateReimagine} inputBlock={inputBlock} /> : <>
+        {isAtelier ? <AtelierControls atelier={p.atelier} update={updateAtelier} models={p.models} archives={p.archives} archiveStatus={p.archiveStatus} reloadArchives={p.reloadArchives} generating={p.isGenerating} onGenerate={p.handleGenerateAtelier} onAddMix={p.addMix} onRemoveMix={p.removeMix} /> : isVari ? <VariControls value={p.vari} update={patch => p.setVari(current => ({...current, ...patch}))} models={p.nanoModels || []} inputCount={p.inputItems.length} generating={p.isGenerating} onGenerate={p.handleGenerateVari} inputBlock={inputBlock} showModels={!rightOpen} /> : isBreeder ? <BreederControls value={p.breeder} update={patch => p.setBreeder(current => ({...current, ...patch}))} inputCount={p.inputItems.length} generating={p.isGenerating} onGenerate={p.handleGenerateBreeder} inputBlock={inputBlock} /> : isCollage ? <CollageControls value={p.collage} update={patch => p.setCollage(current => ({...current, ...patch}))} models={p.nanoModels || []} inputCount={p.inputItems.length} generating={p.isGenerating} onGenerate={p.handleGenerateCollage} inputBlock={inputBlock} /> : isReimagine ? <ReimagineControls value={p.reimagine} update={patch => p.setReimagine(current => ({...current, ...patch}))} inputCount={p.inputItems.length} generating={p.isGenerating} onGenerate={p.handleGenerateReimagine} inputBlock={inputBlock} /> : <>
         <button
           className="primary-button generate"
           disabled={!p.inputItems.length || (p.generationMode === "checkpoint" && !idsForSource(p.selectedModelIds, p.checkpointSource).length)}
@@ -670,14 +676,14 @@ export default function StudioView(p) {
           <div>
             <h1>
               <span className="heading-glow" />
-              {tab === "library" ? "KNIHOVNA OBRÁZKŮ" : isAtelier ? "ATELIÉR · NOVÉ STUDIE" : isReimagine ? "UNCLIP · VARIANTY Z OBRÁZKU" : isVari ? "VARI · SOUROZENCI OBRAZU" : isCollage ? "KOLÁŽ · SPLYNUTÍ OBRAZŮ" : "PLÁTNO · HISTORIE GENEROVÁNÍ"}
+              {tab === "library" ? "KNIHOVNA OBRÁZKŮ" : isAtelier ? "ATELIÉR · NOVÉ STUDIE" : isReimagine ? "UNCLIP · VARIANTY Z OBRÁZKU" : isVari ? "VARI · SOUROZENCI OBRAZU" : isCollage ? "KOLÁŽ · SPLYNUTÍ OBRAZŮ" : isBreeder ? "BREEDER · PROMĚNY OBRAZU" : "PLÁTNO · HISTORIE GENEROVÁNÍ"}
             </h1>
             <p>
               {tab === "library"
                 ? `${items.length} uložených obrázků`
                 : p.isGenerating
                   ? `Celá fronta: ${p.readyCount} / ${p.outputCount} hotovo`
-                  : isAtelier ? `${atelierItems.length} studií · bez vlastní vstupní fotografie` : isReimagine ? `${unclipItems.filter(Boolean).length} variant · varianty a metamorfózy bez promptu` : isVari ? `${variItems.filter(Boolean).length} variant · modely z Mulen Nano` : isCollage ? `${collageItems.filter(Boolean).length} koláží · modely z Mulen Nano` : `${canvasItems.filter(Boolean).length} vygenerovaných obrázků · historie zůstává na plátně`}
+                  : isAtelier ? `${atelierItems.length} studií · bez vlastní vstupní fotografie` : isReimagine ? `${unclipItems.filter(Boolean).length} variant · varianty a metamorfózy bez promptu` : isVari ? `${variItems.filter(Boolean).length} variant · modely z Mulen Nano` : isCollage ? `${collageItems.filter(Boolean).length} koláží · modely z Mulen Nano` : isBreeder ? `${breederItems.filter(Boolean).length} proměn · IC-GAN, 256 px` : `${canvasItems.filter(Boolean).length} vygenerovaných obrázků · historie zůstává na plátně`}
             </p>
           </div>
           <button
@@ -701,6 +707,7 @@ export default function StudioView(p) {
               Plátno <span>{canvasItems.filter(Boolean).length}</span>
             </button>
             <button aria-pressed={isCollage} onClick={() => setTab("collage")}>Koláž <span>{collageItems.filter(Boolean).length}</span></button>
+            <button aria-pressed={isBreeder} onClick={() => setTab("breeder")}>Breeder <span>{breederItems.filter(Boolean).length}</span></button>
             <button
               aria-pressed={tab === "library"}
               onClick={() => setTab("library")}
@@ -771,7 +778,7 @@ export default function StudioView(p) {
             )}
           </div>
         )}
-        {tab !== "atelier" && !isCanvas && !isReimagine && !isVari && !isCollage && unfiltered.filter(Boolean).length > 1 && (
+        {tab !== "atelier" && !isCanvas && !isReimagine && !isVari && !isCollage && !isBreeder && unfiltered.filter(Boolean).length > 1 && (
           <div className="filter-bar" role="search">
             <select aria-label="Filtrovat podle modelu" value={filterModel} onChange={(event) => setFilterModel(event.target.value)}>
               <option value="">{TEXT.filterModelAll}</option>
@@ -823,7 +830,7 @@ export default function StudioView(p) {
               Prostor pro <em>nové obrazy.</em>
             </h2>
             <p>
-              {isAtelier ? <>Vyber způsob tvorby a checkpoint v levém panelu.<br />Vlastní fotografie ani psaní zadání nejsou potřeba.</> : isReimagine ? <>Přidej obrázek v levém panelu a nastav odchylku.<br />Vznikne z něj varianta nebo metamorfóza, bez psaní promptu.</> : isVari ? <>Přidej obrázek, vyber modely a vzdálenost.<br />Z každého modelu vznikne sourozenec předlohy.</> : isCollage ? <>Přidej jeden až deset obrázků a vyber modely.<br />Obrazy splynou do jednoho organického díla.</> : <>Přidej vstupní obrázky, vyber checkpoint nebo LoRA<br />a nech své modely pracovat v cloudu.</>}
+              {isAtelier ? <>Vyber způsob tvorby a checkpoint v levém panelu.<br />Vlastní fotografie ani psaní zadání nejsou potřeba.</> : isReimagine ? <>Přidej obrázek v levém panelu a nastav odchylku.<br />Vznikne z něj varianta nebo metamorfóza, bez psaní promptu.</> : isVari ? <>Přidej obrázek, vyber modely a vzdálenost.<br />Z každého modelu vznikne sourozenec předlohy.</> : isBreeder ? <>Přidej obrázek a vyber, čím se má stát.<br />Vzniknou z něj sopky, stavby nebo jiné proměny.</> : isCollage ? <>Přidej jeden až deset obrázků a vyber modely.<br />Obrazy splynou do jednoho organického díla.</> : <>Přidej vstupní obrázky, vyber checkpoint nebo LoRA<br />a nech své modely pracovat v cloudu.</>}
             </p>
             <button
               className="toolbar-button"
@@ -842,7 +849,7 @@ export default function StudioView(p) {
           </div>
         )}
       </main>
-      <SettingsPanel p={p} isAtelier={isAtelier} isReimagine={isReimagine || isVari || isCollage} updateAtelier={updateAtelier} progressState={progressState}>
+      <SettingsPanel p={p} isAtelier={isAtelier} isReimagine={isReimagine || isVari || isCollage || isBreeder} updateAtelier={updateAtelier} progressState={progressState}>
         {/* Vari keeps its models here; with the panel closed they fall back to the left one so they stay reachable. */}
         {isVari && rightOpen && <ModelPicker models={p.nanoModels || []} value={p.vari.models} update={patch => p.setVari(current => ({...current, ...patch}))} />}
       </SettingsPanel>

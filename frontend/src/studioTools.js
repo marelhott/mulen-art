@@ -242,7 +242,7 @@ export function reconcileDeleted(current, serverDeleted, liveIds) {
 // ---- "Zopakovat" -------------------------------------------------------------------------------
 // The tab an output was made on.
 export const tabForSettings = (settings) =>
-  ["atelier", "reimagine", "vari", "collage"].includes(settings?.generation_type) ? settings.generation_type : "results";
+  ["atelier", "reimagine", "vari", "collage", "breeder"].includes(settings?.generation_type) ? settings.generation_type : "results";
 
 // The stored input images of an output, in the order they were used (a fused collage has several).
 export const sourceUrls = (item) => {
@@ -305,7 +305,7 @@ export function modelOptions(items, models) {
   return [...options].map(([id, name]) => ({ id, name }));
 }
 
-export const FEEDS = ["atelier", "reimagine", "vari", "collage", "results"];
+export const FEEDS = ["atelier", "reimagine", "vari", "collage", "breeder", "results"];
 
 // Splits the canvas results into one feed per tab. A null is a pending (or unfinished) slot; `pendingModes` names
 // the tab of each null, in order.
