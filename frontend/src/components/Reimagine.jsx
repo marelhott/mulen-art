@@ -23,6 +23,8 @@ export function ReimagineControls({value: r, update, inputCount, generating, onG
       <span className="help-text">{mode.description}</span>
     </div>
     {inputBlock}
+    {!presets && <Range label="POČET VARIANT NA OBRÁZEK" min={1} max={16} step={1} value={r.count} onChange={count => update({count})}
+      hint={inputCount ? `${inputCount} × ${r.count} = ${total} výstupů` : "Přidej obrázek, ze kterého se varianty odvodí."} />}
     <label className="variants-toggle realsr-toggle">
       <input type="checkbox" checked={presets} onChange={event => update({usePresets: event.target.checked})} />
       <span><b>Sada přednastavení</b><small>Každý obrázek vznikne najednou ve {presetList.length} verzích s jiným nastavením. Vypnuto = vlastní nastavení níže.</small></span>
@@ -37,8 +39,6 @@ export function ReimagineControls({value: r, update, inputCount, generating, onG
     </div>}
     {presets && <ul className="help-text" aria-label="Přednastavení">{presetList.map(preset => <li key={preset.id}>{presetLabel(preset)}</li>)}</ul>}
     {presets && <p className="help-text">{inputCount ? `${inputCount} × ${presetList.length} = ${total} výstupů` : "Přidej obrázek, ze kterého se verze odvodí."}</p>}
-    {!presets && <Range label="POČET VARIANT NA OBRÁZEK" min={1} max={16} step={1} value={r.count} onChange={count => update({count})}
-      hint={inputCount ? `${inputCount} × ${r.count} = ${total} výstupů` : "Přidej obrázek, ze kterého se varianty odvodí."} />}
     {!presets && !metamorph && <>
       <Range label="SÍLA PŘEPRACOVÁNÍ" min={0.3} max={1} step={0.05} value={r.strength} onChange={strength => update({strength})}
         hint={r.strength >= 0.99 ? "1 · nová kompozice z šumu, drží se jen obsah a styl" : r.strength <= 0.6 ? "Nižší · zachová rozložení, tahy štětce a barevné plochy předlohy" : "Střední · drží kompozici předlohy, mění tvary a detaily"} />

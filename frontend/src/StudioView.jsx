@@ -505,6 +505,7 @@ export default function StudioView(p) {
           <Sparkles size={16} />
           {p.isGenerating ? "PŘIDAT DO FRONTY" : "GENEROVAT"}
         </button>
+        {inputBlock}
         <div className="control-block">
           <div className="label-row">
             <Label>VARIANTY NA VSTUP</Label>
@@ -557,7 +558,6 @@ export default function StudioView(p) {
             <span>nebo vlastní počet</span>
           </div>
         </div>
-        {inputBlock}
         <div className="control-block">
           <Label>REŽIM GENEROVÁNÍ</Label>
           <div className="segmented">

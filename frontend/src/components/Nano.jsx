@@ -52,6 +52,8 @@ export function VariControls({value, update, models, inputCount, generating, onG
       <Layers3 size={16} />{generating ? "PŘIDAT DO FRONTY" : "VYTVOŘIT VARIANTY"}
     </button>
     {inputBlock}
+    <CountField value={value.count} update={update} label="POČET NA MODEL A OBRÁZEK"
+      hint={!inputCount ? "Přidej obrázek, ze kterého se varianty odvodí." : !picked ? "Vyber alespoň jeden model." : `${inputCount} × ${picked} × ${count} = ${total} obrázků`} />
     {showModels && <ModelPicker models={models} value={value.models} update={update} />}
     <div className="control-block">
       <Label>VZDÁLENOST OD PŘEDLOHY</Label>
@@ -73,8 +75,6 @@ export function VariControls({value, update, models, inputCount, generating, onG
       {value.glitch && <Range label="ROZPAD · PRVNÍCH % KROKŮ" min={GLITCH_UNTIL.min} max={GLITCH_UNTIL.max} step={GLITCH_UNTIL.step} value={value.glitchUntil ?? GLITCH_UNTIL.default}
         onChange={glitchUntil => update({glitchUntil})} hint={`${Math.round((value.glitchUntil ?? GLITCH_UNTIL.default) * 100)} % kroků je poškozených`} />}
     </div>}
-    <CountField value={value.count} update={update} label="POČET NA MODEL A OBRÁZEK"
-      hint={!inputCount ? "Přidej obrázek, ze kterého se varianty odvodí." : !picked ? "Vyber alespoň jeden model." : `${inputCount} × ${picked} × ${count} = ${total} obrázků`} />
     <PromptField value={value.prompt} update={update} placeholder="Prázdné = ověřený prompt pro zvolenou vzdálenost" hint="Vlastní prompt se pošle tak, jak je (u Blíž až Divně se k němu přidá jedna věta o vzdálenosti)." />
     <p className="help-text">Modely z Mulen Nano přes OpenRouter a Venice. Qwen dostane místo obecného promptu krátký pokyn, jiný pro každou variantu.</p>
   </>;
@@ -92,6 +92,7 @@ export function CollageControls({value, update, models: allModels, inputCount, g
       <Combine size={16} />{generating ? "PŘIDAT DO FRONTY" : "VYTVOŘIT KOLÁŽ"}
     </button>
     {inputBlock}
+    {!fused && <CountField value={value.count} update={update} label="POČET NA MODEL A VSTUP" />}
     {inputCount >= 2 && <div className="control-block">
       <Label>ZPRACOVÁNÍ VSTUPŮ</Label>
       <div className="segmented" role="group" aria-label="Zpracování vstupů">
@@ -100,7 +101,6 @@ export function CollageControls({value, update, models: allModels, inputCount, g
       </div>
     </div>}
     <ModelPicker models={models} value={value.models} update={update} />
-    {!fused && <CountField value={value.count} update={update} label="POČET NA MODEL A VSTUP" />}
     <PromptField value={value.prompt} update={update} placeholder="Prázdné = ověřený prompt pro splynutí" hint="Každý model dostane jiné místo vstupu a jinou techniku." />
     <p className="help-text">{tooMany ? `Nejvýš ${COLLAGE_MAX_SOURCES} vstupních obrázků.`
       : !inputCount ? "Přidej aspoň jeden obrázek."
