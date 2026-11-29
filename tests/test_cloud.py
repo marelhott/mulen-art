@@ -122,6 +122,16 @@ class CloudFlowTests(unittest.TestCase):
             self.assertEqual(payload["image_base64"], "")
         self.assertTrue(all(job["generation_type"] == "reimagine" for job in self.jobs.values() if "generation_type" in job))
 
+    def test_breeder_batch_keeps_one_job_per_input_and_category(self):
+        response = self.client.post("/api/generate-batch", json={
+            "inputs": [{"image_base64": self.payload["image_base64"], "name": "photo.png"}],
+            "settings": {"generation_type": "breeder", "num_images": 2, "breeder_class": 980, "breeder_chaos": 0.7, "seed": 5}})
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(len(self.submissions), 1)
+        payload = self.submissions[0][1]
+        self.assertEqual((payload["generation_type"], payload["num_images"], payload["breeder_class"], payload["seed"]), ("breeder", 2, 980, 5))
+        self.assertTrue((self.output / payload["source_file"]).is_file())
+
     def test_options_report_the_nano_models_known_to_the_job_function(self):
         models = [{"id": "nano-pro", "title": "Nano Pro", "available": True, "missing": None}]
         client = TestClient(self.make_app(lambda key, payload: None, nano_models=lambda: models))

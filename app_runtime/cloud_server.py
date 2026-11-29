@@ -346,7 +346,7 @@ def create_app(*, jobs, usage, submit, refresh, commit, username, password,
         if not isinstance(payload, dict):
             raise ValueError("Expected a JSON object")
         parsed = parse_input(payload)
-        if parsed.generation_type in {"img2img", "reimagine", "vari", "collage"} and verify_image:
+        if parsed.generation_type in {"img2img", "reimagine", "vari", "collage", "breeder"} and verify_image:
             image_data = base64.b64decode(parsed.image_base64.split(",")[-1], validate=True)
             with Image.open(io.BytesIO(image_data)) as image:
                 image.verify()
@@ -621,8 +621,8 @@ def create_app(*, jobs, usage, submit, refresh, commit, username, password,
         # Každá varianta má vlastní úlohu, takže velká dávka nepřekročí čas jednoho GPU workeru.
         expanded = []
         for source_index, payload in enumerate(payloads):
-            if payload["generation_type"] in {"vari", "collage"}:
-                # One model run returns all its variants (each a billed provider call), so it stays one job.
+            if payload["generation_type"] in {"vari", "collage", "breeder"}:
+                # One model run returns all its variants (a billed provider call, or one CPU model load), so it stays one job.
                 expanded.append({**payload, "source_index": source_index, "variant_index": 0})
                 continue
             for variant_index in range(payload["num_images"]):

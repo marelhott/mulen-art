@@ -3,6 +3,7 @@
   Plátno/   img2img results (canvas)
   Atelier/  Atelier studies
   unCLIP/   unCLIP variants and metamorphoses
+  Breeder/  IC-GAN images
   Vari/     Vari siblings
   Koláž/    Koláž results
 
@@ -18,8 +19,8 @@ from datetime import datetime
 from pathlib import Path
 
 DEFAULT_DEST = Path.home() / "Pictures" / "Mulen art"
-FOLDERS = {"canvas": "Plátno", "atelier": "Atelier", "unclip": "unCLIP", "vari": "Vari", "collage": "Koláž"}
-KINDS = {"atelier": "atelier", "reimagine": "unclip", "vari": "vari", "collage": "collage"}
+FOLDERS = {"canvas": "Plátno", "atelier": "Atelier", "unclip": "unCLIP", "vari": "Vari", "collage": "Koláž", "breeder": "Breeder"}
+KINDS = {"atelier": "atelier", "reimagine": "unclip", "vari": "vari", "collage": "collage", "breeder": "breeder"}
 VOLUME = "img2img-outputs"
 # The app lives in this Modal profile; the Mac's *active* profile is another workspace with its own, stale outputs Volume.
 PROFILE = "img2img"
