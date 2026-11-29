@@ -37,6 +37,10 @@ def class_vector(genes, scaling):
         vector[0, index] = value / 100
     if scaling == "normalised":  # positive genes add up to 1, like a single class does in training
         vector /= vector.clamp(min=0).sum().clamp(min=1e-6)
+    elif scaling == "absolute":
+        vector /= vector.abs().sum().clamp(min=1e-6)
+    elif scaling == "largest":
+        vector /= vector.abs().max().clamp(min=1e-6)
     return vector
 
 
@@ -74,6 +78,7 @@ def main():
     parser.add_argument("--weights", required=True)
     parser.add_argument("--config", required=True)
     parser.add_argument("--out", default="results")
+    parser.add_argument("--experiment", choices=["first", "negatives"], default="first")
     args = parser.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -88,6 +93,19 @@ def main():
         return title, [render(model, vector, noise(seed, truncation), truncation) for seed in SEEDS]
 
     positive = {index: value for index, value in GENES.items() if value > 0}
+    if args.experiment == "negatives":
+        scaled = lambda factor: {i: v if v > 0 else v * factor for i, v in GENES.items()}
+        # 5) weaker negative genes, raw values
+        sheet([row(f"negative genes x {f}", scaled(f) if f else positive, "raw", 0.67) for f in (0, 0.25, 0.5, 1)],
+              out / "5_negative_strength.jpg")
+        # 6) other ways of rescaling the whole vector
+        sheet([row("positive only, positives sum to 1", positive, "normalised", 0.67),
+               row("all genes / sum of absolute values", GENES, "absolute", 0.67),
+               row("negative x 0.25, positives sum to 1", scaled(0.25), "normalised", 0.67),
+               row("all genes / largest absolute value", GENES, "largest", 0.67)],
+              out / "6_rescaling.jpg")
+        print("done:", sorted(p.name for p in out.glob("*.jpg")))
+        return
     # 1) how the genes are scaled
     sheet([row("raw values, chaos 0.67", GENES, "raw", 0.67),
            row("normalised, chaos 0.67", GENES, "normalised", 0.67)], out / "1_scaling.jpg")

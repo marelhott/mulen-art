@@ -103,3 +103,12 @@ Záložka "Breeder" (název od uživatele) má napodobit Splicer z Artbreederu. 
 - Chaos jako truncation: 0.2 dává čtyři skoro stejné obrazy, 1.0 se rozchází. Křížení přechází plynule; rodič B skončil jako muž v kabátu.
 - List 1 řádek 1 a list 2 řádek 2 mají stejné nastavení.
 - Vzhled je fotografický. Rozhodnutí o pokračování je na uživateli. Navržený další test: záporné geny oříznuté na 0, ×0.25 a ×0.5, a normalizace součtem absolutních hodnot.
+
+### Breeder: druhý test, záporné geny (`--experiment negatives`)
+
+Stejné geny a 4 šumy, listy `5_negative_strength.jpg` a `6_rescaling.jpg`.
+- Přímé hodnoty, záporné ×0 → tmaví ptáci; ×0.25 → ptáci s bílou hrudí a šedými či černými křídly; ×0.5 → tučňákovité bytosti; ×1 → bílé sloupy.
+- Kladné přepočtené na součet 1 (bez záporných i se ×0.25) → psi, přestože mezi geny žádný pes není.
+- Vše / součet absolutních hodnot → světlí savci s deformovanou hlavou. Vše / největší absolutní hodnota → sloupy.
+- Výrazná modrá z originálu nevznikla v žádné variantě (jen namodralý nádech u některých). Příčinu neznáme (šum, jiný model nebo jiné zpracování).
+- Pracovní odhad pro ovladače: přímé hodnoty, síla záporných genů jako volba. Neověřeno na dalších obrazech.
