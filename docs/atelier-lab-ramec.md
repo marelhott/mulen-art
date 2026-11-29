@@ -112,3 +112,11 @@ Stejné geny a 4 šumy, listy `5_negative_strength.jpg` a `6_rescaling.jpg`.
 - Vše / součet absolutních hodnot → světlí savci s deformovanou hlavou. Vše / největší absolutní hodnota → sloupy.
 - Výrazná modrá z originálu nevznikla v žádné variantě (jen namodralý nádech u některých). Příčinu neznáme (šum, jiný model nebo jiné zpracování).
 - Pracovní odhad pro ovladače: přímé hodnoty, síla záporných genů jako volba. Neověřeno na dalších obrazech.
+
+### Breeder: IC-GAN a StyleGAN-XL (29. 11. 2026)
+
+Skripty `scripts/experiments/breeder_icgan_test.py` a `breeder_stylegan_xl_test.py`. Obojí běželo na CPU Macu v `sandbox-exec` (bez sítě, bez čtení /Users a /Volumes kromě Pythonu, zápis jen do pracovní složky, prázdné prostředí). Stažené soubory jsou jen v dočasné složce session. Použití je jen osobní, nekomerční (IC-GAN CC BY-NC).
+- Vstupy IC-GAN byly dva obrázky vygenerované BigGANem, skutečná fotka zatím ne. Váhy obou generátorů se načetly beze zbytku.
+- IC-GAN bez kategorie: příbuzné, realistické obrazy (občas smyčka místo tvaru). S kategorií (listy 8): tvar a barvy vstupu se přenesly na sopku, skálu, kostel; u houby z ptáka se vliv vstupu skoro ztratil. 256 px.
+- StyleGAN-XL 512: asi 18 s na obraz bez načítání modelu. Potřebuje timm 0.4.12. Model bere jen jednu kategorii, geny se proto míchají jako vážený součet w (vlastní postup).
+- Pozor: váhy dělím součtem kladných, takže se záporným genem je součet koeficientů menší než 1 (u tvých genů: ×0 = 1, ×0.25 asi 0.8, ×1 asi 0.2). Rozmazaná barevná řada ×1 je hlavně důsledek tohoto, ne čistý účinek záporných genů. V `lakeside + mushroom - church` je součet asi 0.58.
