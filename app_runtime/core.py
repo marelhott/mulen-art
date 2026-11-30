@@ -99,8 +99,6 @@ class GenerationInput:
     glitch_until: float = 0.3  # fraction of the UNet calls that are damaged; a healthy model finishes the rest
     collage_fuse: bool = True  # Koláž: fuse all inputs into one picture (False = each input on its own)
     extra_source_ids: list = field(default_factory=list)  # Koláž: stored sources beyond the first (64 hex chars each)
-    breeder_class: int = -1  # Breeder: ImageNet category 0-999 the picture is pushed to; -1 = none (related images only)
-    breeder_chaos: float = 0.7  # Breeder: size of the noise (BigGAN truncation)
 
 
 def check_job_size(num_images: int) -> None:
@@ -120,12 +118,6 @@ def generate(payload: dict[str, Any], progress_callback: ProgressCallback | None
             raise ValueError("Ateliér requires a cloud GPU; demo filters cannot verify this mode.")
         from .atelier import generate_study
         return generate_study(generation_input, progress_callback, image_callback)
-
-    if generation_input.generation_type == "breeder":
-        if use_demo_mode():
-            raise ValueError("Breeder potřebuje svůj model; demo filtry ho nenahradí.")
-        from .breeder import generate_breeder
-        return generate_breeder(generation_input, progress_callback, image_callback, extra_meta)
 
     if generation_input.generation_type in {"vari", "collage"}:
         if use_demo_mode():
@@ -317,13 +309,6 @@ def reimagine_fields(payload: dict[str, Any]) -> dict[str, Any]:
             "ip_scale": clamp(float(payload.get("ip_scale", 0.8)), 0.0, 1.5)}
 
 
-def breeder_fields(payload: dict[str, Any]) -> dict[str, Any]:
-    raw = payload.get("breeder_class", -1)
-    if isinstance(raw, bool) or not isinstance(raw, int) or not -1 <= raw <= 999:
-        raise ValueError("breeder_class must be an ImageNet category 0-999, or -1 for none")
-    return {"breeder_class": raw, "breeder_chaos": clamp(float(payload.get("breeder_chaos", 0.7)), 0.2, 1.0)}
-
-
 def nano_input_fields(payload: dict[str, Any], generation_type: str) -> dict[str, Any]:
     models = nano_models()
     model_id = str(payload.get("nano_model", "nano-pro"))
@@ -360,9 +345,9 @@ def glitch_fields_for(op: Any, until: Any) -> dict[str, Any]:
 
 def parse_input(payload: dict[str, Any]) -> GenerationInput:
     generation_type = str(payload.get("generation_type", "img2img"))
-    if generation_type not in {"img2img", "atelier", "reimagine", "vari", "collage", "breeder"}:
+    if generation_type not in {"img2img", "atelier", "reimagine", "vari", "collage"}:
         raise ValueError("Unknown generation type")
-    if generation_type in {"img2img", "reimagine", "vari", "collage", "breeder"} and not payload.get("image_base64"):
+    if generation_type in {"img2img", "reimagine", "vari", "collage"} and not payload.get("image_base64"):
         raise ValueError("image_base64 is required.")
 
     scale = clamp(float(payload.get("scale", 1.0)), MIN_SCALE, MAX_SCALE)
@@ -390,8 +375,6 @@ def parse_input(payload: dict[str, Any]) -> GenerationInput:
     if generation_type in {"vari", "collage"}:
         nano_fields = nano_input_fields(payload, generation_type)
         model_id, lora_id, model = f"nano_{nano_fields['nano_model']}", "none", {}
-    elif generation_type == "breeder":
-        model_id, lora_id, model = "icgan_breeder", "none", {}
     elif generation_type == "reimagine":
         # Not an SDXL checkpoint, so it has no entry in config/models.json (and stays out of every picker).
         model_id, lora_id = "sd21_unclip", "none"
@@ -401,9 +384,9 @@ def parse_input(payload: dict[str, Any]) -> GenerationInput:
         lora_id = str(payload.get("lora_id", "none"))
         model = get_config_item("models", model_id)
         get_config_item("loras", lora_id)
-    if generation_type not in {"reimagine", "vari", "collage", "breeder"} and model.get("kind") == "base" and lora_id == "none":
+    if generation_type not in {"reimagine", "vari", "collage"} and model.get("kind") == "base" and lora_id == "none":
         raise ValueError("Select a trained LoRA for SDXL Base.")
-    if generation_type not in {"reimagine", "vari", "collage", "breeder"} and model.get("kind") != "base" and lora_id != "none":
+    if generation_type not in {"reimagine", "vari", "collage"} and model.get("kind") != "base" and lora_id != "none":
         raise ValueError("Trained checkpoints run without LoRA. Use SDXL Base for LoRA mode.")
 
     raw_count = payload.get("num_images", 1)
@@ -480,7 +463,6 @@ def parse_input(payload: dict[str, Any]) -> GenerationInput:
         **(reimagine_fields(payload) if generation_type == "reimagine" else {}),
         **(glitch_fields_for(payload.get("glitch"), payload.get("glitch_until")) if generation_type in {"atelier", "reimagine"} else {}),
         **nano_fields,
-        **(breeder_fields(payload) if generation_type == "breeder" else {}),
         width=width, height=height, atelier_archive=str(payload.get("atelier_archive", "hofmann")),
         atelier_photo_source=str(payload.get("atelier_photo_source", "generated")),
         atelier_photo_collection=str(payload.get("atelier_photo_collection", "malba")),

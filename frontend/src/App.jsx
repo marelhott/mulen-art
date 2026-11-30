@@ -5,7 +5,6 @@ import { averageWorkerSeconds, controlsFromSettings, usageLabel, isMixId, mixEnt
 import { randomId, safeStorage } from "./shared";
 import { DEFAULT_REIMAGINE, planReimagine, plannedImages, reimagineFromSettings } from "./reimagineTools";
 import { DEFAULT_VARI, DEFAULT_COLLAGE, COLLAGE_MAX_SOURCES, forCollage, planVari, planCollage, plannedImages as nanoPlannedImages, variFromSettings, collageFromSettings, usableModels } from "./nanoTools";
-import { DEFAULT_BREEDER, planBreeder, breederTotal, breederFromSettings } from "./breederTools";
 import { glitchSettings } from "./glitchTools";
 import { usePresets } from "./usePresets";
 import { useGallery } from "./useGallery";
@@ -64,7 +63,6 @@ function App() {
   const [reimagine, setReimagine] = useState(DEFAULT_REIMAGINE);
   const [vari, setVari] = useState(DEFAULT_VARI);
   const [collage, setCollage] = useState(DEFAULT_COLLAGE);
-  const [breeder, setBreeder] = useState(DEFAULT_BREEDER);
   const [loraId, setLoraId] = useState("none");
   const [loraStrength, setLoraStrength] = useState(0.8);
   const { archives, gpuHourlyUsd, nanoModels, archiveStatus, serverModels, loras, reload: reloadArchives } = useServerOptions({
@@ -153,10 +151,6 @@ function App() {
     }
     if (settings?.generation_type === "collage") {
       setCollage(current => collageFromSettings(settings, current));
-      return;
-    }
-    if (settings?.generation_type === "breeder") {
-      setBreeder(current => breederFromSettings(settings, current));
       return;
     }
     if (settings?.generation_type === "reimagine") {
@@ -603,23 +597,6 @@ function App() {
     });
   }
 
-  async function handleGenerateBreeder() {
-    const requestedSeed = Number(breeder.seed === "" ? -1 : breeder.seed);
-    const total = breederTotal(breeder, inputItems.length);
-    if (!total) {setError("Přidej obrázek a vyber aspoň jednu kategorii."); return;}
-    if (!Number.isInteger(requestedSeed) || requestedSeed < -1 || requestedSeed > 4294967295) {setError("Seed musí být celé číslo od −1 do 4294967295."); return;}
-    await submitCalls("Breeder", total, async issues => {
-      const calls = [];
-      for (const item of inputItems) {
-        let sourceId;
-        try { sourceId = await uploadSource(item); } catch (error) { issues.push(`${item.file.name}: ${error.message}`); continue; }
-        const seed = requestedSeed === -1 ? crypto.getRandomValues(new Uint32Array(1))[0] : requestedSeed;
-        for (const settings of planBreeder(breeder, seed)) calls.push({name: item.file.name, sourceId, refId: item.id, settings});
-      }
-      return calls;
-    });
-  }
-
   async function handleCancel() {
     // The next poll tick sees "cancelled"; images that were already saved stay in the library.
     await Promise.allSettled(
@@ -801,7 +778,7 @@ function App() {
         downloadDataImage,
         downloadLibraryImage,
         downloadSelectedImage,
-        breeder, setBreeder, handleGenerateBreeder, gpuHourlyUsd, nanoModels, vari, setVari, handleGenerateVari, collage, setCollage, handleGenerateCollage, applySettings, addMix, removeMix, variants, setVariants, variantsPlan, checkpointSource, setCheckpointSource, usageText: usageLabel(usage),
+        gpuHourlyUsd, nanoModels, vari, setVari, handleGenerateVari, collage, setCollage, handleGenerateCollage, applySettings, addMix, removeMix, variants, setVariants, variantsPlan, checkpointSource, setCheckpointSource, usageText: usageLabel(usage),
         pendingModes,
       }}
     />

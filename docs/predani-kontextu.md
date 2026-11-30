@@ -90,11 +90,6 @@ Z rozboru chyb (28. 11.) záměrně neopraveno: vracení kvóty po zrušení či
 6. Další nápady k Ateliéru: konkrétní malířská rozhodnutí jako úpravy podmalby a masky (plánuje VLM, provede kód, SDXL checkpointy pokyny neplní), paměť sourozenců a výběru, střídání checkpointů v čase.
 7. OpenRouter byl 25. 11. bez kreditu; aktuální stav neznámý.
 
-## Breeder (29. 11. 2026)
+## Breeder – zrušeno (30. 11. 2026)
 
-Nová záložka: vstupní obrázek + kategorie ImageNetu (nebo „Jen příbuzné“) → IC-GAN, 256 px. **Nasazeno 29. 11. 2026.** Živá zkouška: 1 obraz (Sopka, seed 11) dokončen, čekání 22 s, práce workeru 11,6 s, z toho načtení modelu 5,7 s; jiná kombinace v UI na živo zkoušená není.
-- Server: `app_runtime/breeder.py`, typ `breeder`, CPU funkce `breeder_job` v `modal_app.py` (bez GPU fronty; náklad CPU se nezapočítává do rozpočtu GPU, obrázky se do měsíčního limitu počítají). Kód IC-GAN stahuje build image z pevného commitu, do repozitáře se nekopíruje. Licence CC BY-NC: jen osobní, nekomerční použití.
-- Váhy (už nahrané na volume `img2img-models` v `/breeder`): safetensors z `scripts/convert_breeder_weights.py`, lokálně v `.breeder-weights/` (mimo git, asi 0,9 GB). Nahrání: `MODAL_PROFILE=img2img python -m modal volume put img2img-models .breeder-weights /breeder`.
-- Ověřeno lokálně: převedené váhy dávají stejné pixely jako původní; `generate()` včetně uložení proběhl v omezeném režimu; testy Python 204, frontend 64, lint, build. UI zkontrolováno s napodobenými odpověďmi serveru. Build image a jedna živá úloha prošly.
-- Z Breederu jde výsledek do vstupů (Plátno, unCLIP, Vari…). Do Ateliéru přímá cesta není.
-- Starší, s Breederem nesouvisející: na šířce 375 px má celá aplikace asi 143 px vodorovného přesahu (stejně na Vari i unCLIP); ve světlém režimu má vybraný stav tlačítek kontrast 3,75 : 1.
+Záložka Breeder (míchání kategorií přes IC-GAN, 256 px) se uživateli neosvědčila („skoro k ničemu“) a byla celá odstraněna; nenavrhovat ji znovu. Kód je v historii gitu (commity 1a6a5a6 až fc0132c).

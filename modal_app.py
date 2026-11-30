@@ -29,22 +29,6 @@ base_image = (
     .add_local_python_source("app_runtime")
     .add_local_dir("config", "/app/config")
 )
-# Breeder (IC-GAN) runs on CPU. Its code is fetched at the commit app_runtime/breeder.py pins (CC BY-NC, not vendored).
-IC_GAN_COMMIT = "8eff2f7390e385e801993211a941f3592c50984d"
-breeder_image = (
-    modal.Image.debian_slim(python_version="3.11")
-    .pip_install_from_requirements("app_runtime/requirements-gateway.txt")
-    .pip_install("torch==2.5.1", "torchvision==0.20.1", index_url="https://download.pytorch.org/whl/cpu")
-    .pip_install("numpy==2.2.1", "safetensors==0.5.2")
-    .apt_install("curl")
-    .run_commands(f"mkdir -p /opt/ic_gan && curl -sSfL https://github.com/facebookresearch/ic_gan/archive/{IC_GAN_COMMIT}.tar.gz"
-                  " | tar -xz -C /opt/ic_gan --strip-components=1")
-    .env({"MODEL_CONFIG_PATH": "/app/config/models.json", "OUTPUTS_DIR": "/outputs", "ARCHIVE_ROOT": "/archives/atelier-archives",
-          "GPU_HOURLY_USD": "0.80", "BREEDER_DIR": "/models/breeder", "BREEDER_CODE_DIR": "/opt/ic_gan",
-          "OMP_NUM_THREADS": "2"})  # match the reserved cores; torch would otherwise count the host's
-    .add_local_python_source("app_runtime")
-    .add_local_dir("config", "/app/config")
-)
 nano_secret = modal.Secret.from_name("nano-keys")  # OpenRouter and Venice keys; only the Vari/Koláž functions see it
 # Own image (not base_image + pip_install): Modal wants build steps before add_local_*.
 nano_image = (
@@ -145,8 +129,6 @@ def spawn_job(job_id, payload):
     if payload.get("generation_type") in {"vari", "collage"}:
         # Provider API calls need no GPU: straight to the CPU function, no slot, no queue.
         return nano_job.spawn(job_id, payload).object_id
-    if payload.get("generation_type") == "breeder":
-        return breeder_job.spawn(job_id, payload).object_id
     if store_size(pending) >= MAX_BACKLOG_JOBS:
         raise RuntimeError(f"Job backlog full ({MAX_BACKLOG_JOBS} jobs waiting)")
     payloads[job_id] = payload
@@ -325,7 +307,7 @@ def generate_job(job_id: str, payload: dict):
         models.reload()
         outputs.reload()
         payload = materialize_source(payload)  # slim payloads carry a stored-source name instead of base64
-        progress(0.01, "Loading Breeder model" if payload.get("generation_type") == "breeder" else "Loading model on cloud GPU")
+        progress(0.01, "Loading model on cloud GPU")
         result = generate(payload, progress_callback=progress, image_callback=image_ready)
         result["meta"]["source_name"] = result["meta"].get("source_name") or payload.get("source_name", "Input image")
         result["meta"]["source_url"] = result["meta"].get("source_url") or payload.get("source_url")
@@ -350,7 +332,7 @@ def generate_job(job_id: str, payload: dict):
         raise
     finally:
         try:
-            if payload.get("generation_type") not in {"vari", "collage", "breeder"}:  # CPU function: no GPU cost to account
+            if payload.get("generation_type") not in {"vari", "collage"}:  # CPU function: no GPU cost to account
                 record_spend(job_id, time.monotonic() - started, gpu_hourly)
         except Exception as exc:  # accounting must never fail a finished job
             log.warning(f"spend accounting failed: {exc}")
@@ -434,15 +416,6 @@ class UnclipWorker:
 def nano_job(job_id: str, payload: dict):
     """One Vari or Koláž job (provider API calls, no GPU). Same job record as the GPU jobs, so polling, the library and
     cancel work unchanged."""
-    return generate_job(job_id, payload)
-
-
-@app.function(
-    image=breeder_image, volumes={"/models": models, "/outputs": outputs},
-    cpu=2, memory=4096, min_containers=0, max_containers=4, scaledown_window=60, timeout=600, retries=0,
-)
-def breeder_job(job_id: str, payload: dict):
-    """One Breeder job: all variants of one input and one category, on CPU (no GPU slot, no queue)."""
     return generate_job(job_id, payload)
 
 
