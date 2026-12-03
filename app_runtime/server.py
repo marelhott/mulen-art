@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, Response
 from PIL import Image, ImageOps
 
+from app_runtime import picker
 from app_runtime.core import generate, get_options, is_cuda_oom
 
 
@@ -214,6 +215,8 @@ def api_library_file(filename: str):
 
 
 dist_dir = Path(__file__).parent.parent / "frontend" / "dist"
+picker.register(app)
+
 if dist_dir.exists():
     app.mount("/", StaticFiles(directory=dist_dir, html=True), name="frontend")
 

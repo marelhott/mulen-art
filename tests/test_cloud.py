@@ -41,6 +41,19 @@ class CloudFlowTests(unittest.TestCase):
                           refresh=lambda: None, commit=lambda: self.commits.append(True),
                           username="studio", password="test-password", monthly_limit=monthly_limit, **options)
 
+    def test_picker_upload_needs_only_the_ticket(self):
+        token = "t" * 43
+        public = TestClient(self.app)
+        self.assertEqual(public.post("/api/picker", json={"token": token}).status_code, 401)
+        self.assertEqual(self.client.post("/api/picker", json={"token": token}).status_code, 200)
+        image = base64.b64decode(self.payload["image_base64"])
+        self.assertEqual(public.post(f"/pick/{token}/file", content=image).status_code, 200)
+        self.assertEqual(public.post(f"/pick/{token}/done").status_code, 200)
+        self.assertEqual(public.get(f"/api/picker/{token}").status_code, 401)
+        self.assertEqual(public.get(f"/pick/{token}/file").status_code, 401)  # only POST is open
+        self.assertEqual(public.post("/pick/x/other").status_code, 401)
+        self.assertEqual(self.client.get(f"/api/picker/{token}/files/0").content, image)
+
     def tearDown(self):
         for p in self.patches:
             p.stop()

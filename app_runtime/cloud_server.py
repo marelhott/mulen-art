@@ -20,6 +20,7 @@ from starlette.concurrency import run_in_threadpool
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 
+from app_runtime import picker
 from app_runtime.job_flags import cancel_children, is_job_cancelled
 from app_runtime.core import get_options, get_config_item, parse_input, decode_image, check_job_size
 from app_runtime.server import (api_atelier_photo, api_atelier_photos, api_options, OUTPUTS_DIR, THUMBS_DIR, api_library_save, load_deleted_ids,
@@ -269,7 +270,8 @@ def create_app(*, jobs, usage, submit, refresh, commit, username, password,
     @app.middleware("http")
     async def authenticate(request: Request, call_next):
         # The install files hold nothing private; iOS and Chrome fetch them without the session cookie.
-        if not auth_enabled or request.url.path in PUBLIC_PATHS or request.url.path.startswith("/icons/"):
+        if not auth_enabled or request.url.path in PUBLIC_PATHS or request.url.path.startswith("/icons/") \
+                or (request.method == "POST" and picker.PUBLIC_UPLOAD.fullmatch(request.url.path)):
             return await call_next(request)
         ip = client_ip(request)
         remaining = lockout_remaining(ip)
@@ -817,6 +819,8 @@ def create_app(*, jobs, usage, submit, refresh, commit, username, password,
                 result = api_library_order(payload.get("ids", []))
             commit_soon()
             return result
+
+    picker.register(app)
 
     if frontend_dir and Path(frontend_dir).is_dir():
         app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")

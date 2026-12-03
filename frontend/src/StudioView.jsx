@@ -23,7 +23,8 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { signOut } from "./api";
+import { API_URL, signOut } from "./api";
+import { canUsePixelFinder, collect, dropTicket, newToken, openTicket, pickerUrl } from "./pixelFinder";
 import { safeStorage, urlFor } from "./shared";
 import { buildImageUrl } from "./api";
 import { filterItems, idsForSource, sourceUrls, tabForSettings, modelOptions, splitByMode } from "./studioTools";
@@ -200,6 +201,45 @@ export default function StudioView(p) {
   const imageType = (blob) => (/^image\/(png|jpeg|webp)$/.test(blob.type) ? blob.type : "image/png");
   const addFiles = (files) =>
     p.handleFileChange({ target: { files, value: "" } });
+  // Photos arrive minutes after the click, so they must go through the handler of the latest render.
+  const addFilesRef = useRef(addFiles);
+  addFilesRef.current = addFiles;
+  const [picking, setPicking] = useState(false);
+  const pickingRef = useRef(null);
+  function stopPicking() {
+    const current = pickingRef.current;
+    pickingRef.current = null;
+    setPicking(false);
+    if (!current) return;
+    current.controller.abort();
+    if (current.token) dropTicket(current.token);
+  }
+  useEffect(() => () => pickingRef.current?.controller.abort(), []);
+  function useSystemDialog() {
+    stopPicking();
+    inputRef.current?.click();
+  }
+  async function addInputs() {
+    if (!canUsePixelFinder()) { inputRef.current?.click(); return; }
+    stopPicking();
+    const token = newToken();
+    const mine = { controller: new AbortController(), token };
+    pickingRef.current = mine;
+    setPicking(true);
+    try {
+      // Launch first: browsers only open another app shortly after the click, and a cold server answers late.
+      window.location.href = pickerUrl(API_URL || window.location.origin, token);
+      await openTicket(token);
+      if (pickingRef.current !== mine) { dropTicket(token); return; }
+      const files = await collect(token, mine.controller.signal);
+      if (pickingRef.current !== mine) return;
+      if (files?.length) addFilesRef.current(files);
+    } catch (error) {
+      if (pickingRef.current !== mine) return;
+      p.setError(error.message);
+    }
+    stopPicking();
+  }
   async function reuse(item) {
     try {
       const response = await fetch(urlFor(item));
@@ -395,7 +435,7 @@ export default function StudioView(p) {
               className="add-input-tile"
               aria-label="Přidat další obrázky"
               disabled={false}
-              onClick={() => inputRef.current.click()}
+              onClick={addInputs}
             >
               <Plus size={18} />
             </button>
@@ -404,12 +444,24 @@ export default function StudioView(p) {
           <button
             className="upload-empty"
             disabled={false}
-            onClick={() => inputRef.current.click()}
+            onClick={addInputs}
           >
             <Plus size={23} />
-            <span>Přetáhni obrázky nebo vyber soubory</span>
+            <span>{canUsePixelFinder() ? "Přetáhni sem obrázky nebo klikni a vyber z Fotek" : "Přetáhni obrázky nebo vyber soubory"}</span>
           </button>
         )}
+        {picking ? (
+          <div className="picker-wait" role="status">
+            <p>Vyber v okně „Přidat do Mulen Art“. Dvojklik fotku rovnou přidá.</p>
+            <button type="button" onClick={stopPicking}>Zrušit čekání</button>
+          </div>
+        ) : null}
+        {canUsePixelFinder() ? (
+          <div className="input-sources">
+            <button type="button" onClick={addInputs}>Z Fotek</button>
+            <button type="button" onClick={useSystemDialog}>Ze souborů</button>
+          </div>
+        ) : null}
       </div>
       <p className="help-text">
         Každý obrázek samostatně. Další výběr přidává vstupy.
@@ -827,7 +879,7 @@ export default function StudioView(p) {
             </p>
             <button
               className="toolbar-button"
-              onClick={() => isAtelier ? p.handleGenerateAtelier() : inputRef.current?.click()}
+              onClick={() => isAtelier ? p.handleGenerateAtelier() : addInputs()}
             >
               <Upload size={14} />
               {isAtelier ? "VYTVOŘIT STUDIE" : "PŘIDAT OBRÁZKY"}

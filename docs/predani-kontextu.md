@@ -93,3 +93,9 @@ Z rozboru chyb (28. 11.) záměrně neopraveno: vracení kvóty po zrušení či
 ## Breeder – zrušeno (30. 11. 2026)
 
 Záložka Breeder (míchání kategorií přes IC-GAN, 256 px) se uživateli neosvědčila („skoro k ničemu“) a byla celá odstraněna; nenavrhovat ji znovu. Kód je v historii gitu (commity 1a6a5a6 až fc0132c).
+
+## Výběr vstupů přes PixelFinder (3. 12. 2026)
+
+Na Macu „+“ a „Z Fotek“ spustí pomocníka „Mulen výběr“ (`pixelfinder://pick`, kód v repu PixelFinder), ten fotky nahraje na server a stránka je převezme.
+`app_runtime/picker.py` (nepřihlášený smí jen POST `/pick/<token>/(file|done|cancel)`; výběry jsou v paměti brány,
+nasazením se ztratí, platí 15 minut), `frontend/src/pixelFinder.js`. „Ze souborů“ otevře systémový dialog.

@@ -471,6 +471,35 @@ svg {
 .upload-empty span {
   font-size: 11px;
 }
+.picker-wait {
+  padding: 8px 10px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text);
+}
+.picker-wait button {
+  min-height: 28px;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.input-sources {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--line);
+}
+.input-sources button {
+  min-height: 36px;
+  font-size: 11px;
+  color: var(--text);
+}
+.input-sources button + button {
+  border-left: 1px solid var(--line);
+}
+.input-sources button:hover {
+  background: var(--line);
+}
 .input-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
