@@ -1,12 +1,12 @@
 """The image models of Mulen Nano (constants/imageModels.ts). One catalogue for the picker, the planner and input checks."""
 from typing import Any
 
-# max_inputs None = unlimited; resolution None = the provider is not sent one (FLUX 3 on OpenRouter only supports seed).
+# max_inputs None = unlimited; resolution None = the provider is not sent one (some providers take no resolution).
 MODELS: list[dict[str, Any]] = [
     {"id": "nano-pro", "title": "Nano Pro", "model": "google/gemini-3-pro-image", "min_inputs": 0, "max_inputs": 14, "resolution": "1K"},
     {"id": "gemini", "title": "Nano Banana 2.1", "model": "google/gemini-nano-banana-2.1", "min_inputs": 0, "max_inputs": 14, "resolution": "1K"},
     {"id": "gpt", "title": "GPT Image 2.5", "model": "openai/gpt-image-2.5-sunburst", "min_inputs": 0, "max_inputs": 16, "resolution": None},
-    {"id": "flux", "title": "FLUX 3", "model": "black-forest-labs/flux-3-image", "min_inputs": 0, "max_inputs": 10, "resolution": "1K"},
+    {"id": "flux", "title": "FLUX 3.1", "model": "black-forest-labs/flux-3-1-image", "min_inputs": 0, "max_inputs": 10, "resolution": "1K"},
     {"id": "seedream", "title": "Seedream 5 Pro", "model": "bytedance-seed/seedream-5-0-pro", "min_inputs": 0, "max_inputs": 14, "resolution": "1K"},
     {"id": "muse", "title": "Muse", "model": "meta/muse-image", "min_inputs": 0, "max_inputs": None, "resolution": None},
     {"id": "grok", "title": "Grok Image 2", "model": "x-ai/grok-imagine-image-2.0", "min_inputs": 0, "max_inputs": 3, "resolution": "1K"},
