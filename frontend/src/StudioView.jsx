@@ -219,6 +219,8 @@ export default function StudioView(p) {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     safeStorage.set("mulen-theme", theme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", theme === "dark" ? "#0b0c0a" : "#fcfcfc");
   }, [theme]);
   useEffect(() => {
     safeStorage.set("img2img-thumb-size", String(thumbSize));

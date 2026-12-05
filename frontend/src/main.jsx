@@ -5,8 +5,14 @@ import "./light.css";
 import App from "./App.jsx";
 
 // Set the theme before the first paint, so the dark layout never flashes under the light one (the default).
-try { document.documentElement.dataset.theme = window.localStorage.getItem("mulen-theme") || "light"; }
-catch { document.documentElement.dataset.theme = "light"; }
+try {
+  const initialTheme = window.localStorage.getItem("mulen-theme") || "light";
+  document.documentElement.dataset.theme = initialTheme;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", initialTheme === "dark" ? "#0b0c0a" : "#fcfcfc");
+} catch {
+  document.documentElement.dataset.theme = "light";
+}
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
