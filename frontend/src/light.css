@@ -190,7 +190,8 @@
   .control-panel .help-text:not([role="alert"]),
   .control-panel .engine-hint,
   .breeder-panel .help-text:not([role="alert"]),
-  .canvas-actions .help-text {
+  .canvas-actions .help-text,
+  .picker-wait {
     display: none;
   }
 
