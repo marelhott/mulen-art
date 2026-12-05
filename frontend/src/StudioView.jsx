@@ -570,7 +570,7 @@ export default function StudioView(p) {
   };
 
   return (
-    <div className={`studio ${rightOpen ? "" : "right-hidden"} ${isBreeder ? "is-breeder" : ""} ${railWide ? "rail-wide" : ""}`}>
+    <div className={`studio ${rightOpen ? "" : "right-hidden"} ${isBreeder ? "is-breeder" : ""} ${tab === "library" ? "is-library" : ""} ${railWide ? "rail-wide" : ""}`}>
       <nav className="icon-rail" aria-label="Navigace studia">
         <a href="#" className="brand-symbol" aria-label="Mulen Art">
           {isLight ? (
@@ -635,7 +635,7 @@ export default function StudioView(p) {
             Cloud GPU
           </span>
           {breederStatus && !isBreeder && <button className="breeder-status-link" onClick={() => setTab("breeder")}>Breeder: {breederStatus}</button>}
-          {!isBreeder && <IconButton
+          {!isBreeder && !(isLight && tab === "library") && <IconButton
             label={rightOpen ? "Skrýt pravý panel" : "Zobrazit pravý panel"}
             onClick={() => setRightOpen(!rightOpen)}
           >
