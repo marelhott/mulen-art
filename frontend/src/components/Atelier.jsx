@@ -103,7 +103,7 @@ export function AtelierQueue({p}) {
   </section>;
 }
 
-export function AtelierControls({atelier: a, update, models, archives = [], archiveStatus, reloadArchives, generating, onGenerate, onAddMix, onRemoveMix}) {
+export function AtelierControls({atelier: a, update, models, archives = [], archiveStatus, reloadArchives, generating, onGenerate, onAddMix, onRemoveMix, isLight = false}) {
   // The server marks the artist checkpoints (`atelier` in config/models.json); the id rule is only a fallback for old servers.
   const byId = new Map(models.map(model => [model.id, model]));
   const isArtistId = id => (byId.get(id)?.atelier ?? (id.startsWith("tuymans_") || ["tuy_small", "hofmann_sdxl", "mulen_mara"].includes(id)));
@@ -129,9 +129,20 @@ export function AtelierControls({atelier: a, update, models, archives = [], arch
         <span>{mode.name}</span><small>{mode.description}</small>
       </button>)}
     </div>
-    <Range label="POČET STUDIÍ NA MODEL" min={1} max={10} step={1} value={a.count}
-      onChange={count => update({count})}
-      hint={`${a.count} studií × ${activeIds.length} modelů = ${total} výstupů`} />
+    {isLight ? (
+      <div className="control-block">
+        <Label>POČET STUDIÍ NA MODEL</Label>
+        <div className="segmented" role="group" aria-label="Počet studií na model">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button key={n} type="button" aria-pressed={Number(a.count) === n} onClick={() => update({count: n})}>{n}</button>
+          ))}
+        </div>
+      </div>
+    ) : (
+      <Range label="POČET STUDIÍ NA MODEL" min={1} max={10} step={1} value={a.count}
+        onChange={count => update({count})}
+        hint={`${a.count} studií × ${activeIds.length} modelů = ${total} výstupů`} />
+    )}
     <CheckpointPicker label="CHECKPOINTY · MALÍŘSKÉ ZPRACOVÁNÍ" items={choices} selectedIds={a.modelIds}
       onChange={modelIds => update({modelIds})} source={source} onSourceChange={next => update({source: next})}
       mixCandidates={artists} onAddMix={id => onAddMix(id, "atelier")} onRemoveMix={onRemoveMix}

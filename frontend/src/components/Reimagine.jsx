@@ -5,7 +5,7 @@ import { GLITCH_OPS, GLITCH_UNTIL, glitchOp } from "../glitchTools";
 import { presetLabel, REIMAGINE_MODES, REIMAGINE_PRESETS } from "../reimagineTools";
 
 // unCLIP tab: "Varianta" (SD 2.1 unCLIP, faithful) or "Metamorfóza" (SDXL + IP-Adapter, the old Reimagine XL behaviour).
-export function ReimagineControls({value: r, update, inputCount, generating, onGenerate, inputBlock}) {
+export function ReimagineControls({value: r, update, inputCount, generating, onGenerate, inputBlock, isLight = false}) {
   const metamorph = r.mode === "metamorph";
   const presets = Boolean(r.usePresets);
   const presetList = REIMAGINE_PRESETS[r.mode] || REIMAGINE_PRESETS.unclip;
@@ -23,8 +23,19 @@ export function ReimagineControls({value: r, update, inputCount, generating, onG
       <span className="help-text">{mode.description}</span>
     </div>
     {inputBlock}
-    {!presets && <Range label="POČET VARIANT NA OBRÁZEK" min={1} max={16} step={1} value={r.count} onChange={count => update({count})}
-      hint={inputCount ? `${inputCount} × ${r.count} = ${total} výstupů` : "Přidej obrázek, ze kterého se varianty odvodí."} />}
+    {!presets && (isLight ? (
+      <div className="control-block">
+        <Label>POČET VARIANT NA OBRÁZEK</Label>
+        <div className="segmented" role="group" aria-label="Počet variant na obrázek">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button key={n} type="button" aria-pressed={Number(r.count) === n} onClick={() => update({count: n})}>{n}</button>
+          ))}
+        </div>
+      </div>
+    ) : (
+      <Range label="POČET VARIANT NA OBRÁZEK" min={1} max={16} step={1} value={r.count} onChange={count => update({count})}
+        hint={inputCount ? `${inputCount} × ${r.count} = ${total} výstupů` : "Přidej obrázek, ze kterého se varianty odvodí."} />
+    ))}
     <label className="variants-toggle realsr-toggle">
       <input type="checkbox" checked={presets} onChange={event => update({usePresets: event.target.checked})} />
       <span><b>Sada přednastavení</b><small>Každý obrázek vznikne najednou ve {presetList.length} verzích s jiným nastavením. Vypnuto = vlastní nastavení níže.</small></span>

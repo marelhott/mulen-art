@@ -654,7 +654,7 @@ export default function StudioView(p) {
         </div>
       </header>
       <aside className="left-panel control-panel">
-        {isPrompt ? <PromptControls marks={p.promptMarks} scores={promptScores(promptItems, p.promptMarks?.ratings)} examples={promptExamples(promptItems, p.promptMarks?.ratings)} onOpenExample={item => open(item, Math.max(0, items.indexOf(item)))} value={p.promptTab} update={patch => p.setPromptTab(current => ({...current, ...patch}))} models={p.nanoModels || []} inputCount={p.inputItems.length} generating={p.isGenerating} onGenerate={p.handleGeneratePrompt} inputBlock={inputBlock} showModels={!rightOpen} peek={peekNode} /> : isAtelier ? <AtelierControls atelier={p.atelier} update={updateAtelier} models={p.models} archives={p.archives} archiveStatus={p.archiveStatus} reloadArchives={p.reloadArchives} generating={p.isGenerating} onGenerate={p.handleGenerateAtelier} onAddMix={p.addMix} onRemoveMix={p.removeMix} /> : isVari ? <VariControls value={p.vari} update={patch => p.setVari(current => ({...current, ...patch}))} models={p.nanoModels || []} inputCount={p.inputItems.length} generating={p.isGenerating} onGenerate={p.handleGenerateVari} inputBlock={inputBlock} showModels={!rightOpen} /> : isCollage ? <CollageControls value={p.collage} update={patch => p.setCollage(current => ({...current, ...patch}))} models={p.nanoModels || []} inputCount={p.inputItems.length} generating={p.isGenerating} onGenerate={p.handleGenerateCollage} inputBlock={inputBlock} /> : isReimagine ? <ReimagineControls value={p.reimagine} update={patch => p.setReimagine(current => ({...current, ...patch}))} inputCount={p.inputItems.length} generating={p.isGenerating} onGenerate={p.handleGenerateReimagine} inputBlock={inputBlock} /> : <>
+        {isPrompt ? <PromptControls marks={p.promptMarks} scores={promptScores(promptItems, p.promptMarks?.ratings)} examples={promptExamples(promptItems, p.promptMarks?.ratings)} onOpenExample={item => open(item, Math.max(0, items.indexOf(item)))} value={p.promptTab} update={patch => p.setPromptTab(current => ({...current, ...patch}))} models={p.nanoModels || []} inputCount={p.inputItems.length} generating={p.isGenerating} onGenerate={p.handleGeneratePrompt} inputBlock={inputBlock} showModels={!rightOpen} peek={peekNode} /> : isAtelier ? <AtelierControls atelier={p.atelier} update={updateAtelier} models={p.models} archives={p.archives} archiveStatus={p.archiveStatus} reloadArchives={p.reloadArchives} generating={p.isGenerating} onGenerate={p.handleGenerateAtelier} onAddMix={p.addMix} onRemoveMix={p.removeMix} isLight={isLight} /> : isVari ? <VariControls value={p.vari} update={patch => p.setVari(current => ({...current, ...patch}))} models={p.nanoModels || []} inputCount={p.inputItems.length} generating={p.isGenerating} onGenerate={p.handleGenerateVari} inputBlock={inputBlock} showModels={!rightOpen} /> : isCollage ? <CollageControls value={p.collage} update={patch => p.setCollage(current => ({...current, ...patch}))} models={p.nanoModels || []} inputCount={p.inputItems.length} generating={p.isGenerating} onGenerate={p.handleGenerateCollage} inputBlock={inputBlock} /> : isReimagine ? <ReimagineControls value={p.reimagine} update={patch => p.setReimagine(current => ({...current, ...patch}))} inputCount={p.inputItems.length} generating={p.isGenerating} onGenerate={p.handleGenerateReimagine} inputBlock={inputBlock} isLight={isLight} /> : <>
         <button
           className="primary-button generate"
           disabled={!p.inputItems.length || (p.generationMode === "checkpoint" && !idsForSource(p.selectedModelIds, p.checkpointSource).length)}
@@ -670,12 +670,29 @@ export default function StudioView(p) {
         <div className="control-block">
           <div className="label-row">
             <Label>VARIANTY NA VSTUP</Label>
-            <span>
-              {p.inputItems.length
-                ? `${p.inputItems.length} × ${p.numImages || "—"} × ${p.generationMode === "lora" ? 1 : idsForSource(p.selectedModelIds, p.checkpointSource).length} modelů`
-                : "na každý obrázek"}
-            </span>
+            {!isLight && (
+              <span>
+                {p.inputItems.length
+                  ? `${p.inputItems.length} × ${p.numImages || "—"} × ${p.generationMode === "lora" ? 1 : idsForSource(p.selectedModelIds, p.checkpointSource).length} modelů`
+                  : "na každý obrázek"}
+              </span>
+            )}
           </div>
+          {isLight ? (
+            <div className="segmented" role="group" aria-label="Počet variant na vstup">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-pressed={Number(p.numImages) === n}
+                  onClick={() => p.setNumImages(n)}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <>
           <div className="count-control">
             <button
               aria-label="Méně variant"
@@ -718,6 +735,8 @@ export default function StudioView(p) {
             ))}
             <span>nebo vlastní počet</span>
           </div>
+            </>
+          )}
         </div>
         <div className="control-block">
           <Label>REŽIM GENEROVÁNÍ</Label>

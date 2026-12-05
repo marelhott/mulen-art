@@ -1023,6 +1023,25 @@
     box-shadow: var(--shadow);
   }
 
+  .breeder-upload-wrap {
+    background: var(--color-v3-surface-container);
+    border: 1px dashed var(--color-v3-outline);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .breeder-upload-wrap .breeder-drop {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .breeder-upload-wrap .breeder-drop input[type="file"] {
+    display: none;
+  }
+
   .breeder-link,
   .breeder-status-link {
     color: var(--color-v3-text);

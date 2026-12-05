@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { BookmarkCheck, BookmarkPlus, Download, GitFork, Layers3, Maximize2, Minus, Plus, Upload, X } from "lucide-react";
-import { apiFetch, buildImageUrl, readJson } from "../api";
+import { API_URL, apiFetch, buildImageUrl, readJson } from "../api";
+import { canUsePixelFinder, collect, dropTicket, newToken, openTicket, pickerUrl } from "../pixelFinder";
 import { useModal } from "../useModal";
 import { RetryImage } from "./RetryImage";
 import {
@@ -130,6 +131,39 @@ export function Breeder({ active, inputItems = [], savedIds, onSave, onUseImage,
   const [picking, setPicking] = useState(false);
   const [enlarged, setEnlarged] = useState(null);
   const [dragging, setDragging] = useState(false);
+  const [pickingPhotos, setPickingPhotos] = useState(false);
+  const pickerRef = useRef(null);
+  const fileInputRef = useRef(null);
+  const addFileRef = useRef(null);
+  const stopPhotoPick = () => {
+    const current = pickerRef.current;
+    pickerRef.current = null;
+    setPickingPhotos(false);
+    if (!current) return;
+    current.controller.abort();
+    if (current.token) dropTicket(current.token);
+  };
+  useEffect(() => () => pickerRef.current?.controller.abort(), []);
+  async function pickFromPixelFinder() {
+    if (!canUsePixelFinder()) { fileInputRef.current?.click(); return; }
+    stopPhotoPick();
+    const token = newToken();
+    const mine = { controller: new AbortController(), token };
+    pickerRef.current = mine;
+    setPickingPhotos(true);
+    try {
+      window.location.href = pickerUrl(API_URL || window.location.origin, token);
+      await openTicket(token);
+      if (pickerRef.current !== mine) { dropTicket(token); return; }
+      const files = await collect(token, mine.controller.signal);
+      if (pickerRef.current !== mine) return;
+      if (files?.length) addFileRef.current?.(files[0]);
+    } catch (err) {
+      if (pickerRef.current !== mine) return;
+      setError(err.message);
+    }
+    stopPhotoPick();
+  }
   const [cancelling, setCancelling] = useState(false);
   const running = useRef(false);
   const alive = useRef(true);
@@ -271,6 +305,7 @@ export function Breeder({ active, inputItems = [], savedIds, onSave, onUseImage,
   const tileCount = busy && job.operation === "generate" ? job.count : round?.images.length || 0;
   const geneById = new Map(genes.map((gene) => [gene.id, gene]));
 
+  addFileRef.current = addFile;
   return (
     <>
       <aside className="breeder-panel" aria-label="Nastavení Breederu">
@@ -309,14 +344,48 @@ export function Breeder({ active, inputItems = [], savedIds, onSave, onUseImage,
             </article>
           ))}
           {!full && (
-            <label className={`breeder-drop ${dragging ? "over" : ""} ${busy ? "disabled" : ""}`}
-              onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
-              onDragLeave={() => setDragging(false)}
-              onDrop={(event) => { event.preventDefault(); setDragging(false); addFile(event.dataTransfer.files?.[0]); }}>
-              <Upload size={15} aria-hidden="true" />
-              <span>Přidat vlastní obrázek<small>Použije se čtverec ze středu. Převod trvá asi půl minuty.</small></span>
-              <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; addFile(file); }} />
-            </label>
+            <div className="breeder-upload-wrap">
+              <div
+                className={`breeder-drop ${dragging ? "over" : ""} ${busy ? "disabled" : ""}`}
+                role="button"
+                tabIndex={busy ? -1 : 0}
+                onClick={() => !busy && (canUsePixelFinder() ? pickFromPixelFinder() : fileInputRef.current?.click())}
+                onKeyDown={(event) => {
+                  if (!busy && ["Enter", " "].includes(event.key)) {
+                    event.preventDefault();
+                    canUsePixelFinder() ? pickFromPixelFinder() : fileInputRef.current?.click();
+                  }
+                }}
+                onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={(event) => { event.preventDefault(); setDragging(false); addFile(event.dataTransfer.files?.[0]); }}
+              >
+                <Upload size={15} aria-hidden="true" />
+                <span>
+                  {canUsePixelFinder() ? "Přidat obrázek z Fotek" : "Přidat vlastní obrázek"}
+                  <small>Použije se čtverec ze středu. Převod trvá asi půl minuty.</small>
+                </span>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  disabled={busy}
+                  onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; addFile(file); }}
+                />
+              </div>
+              {pickingPhotos && (
+                <div className="picker-wait" role="status">
+                  <p>Vyber v okně PixelFinderu.</p>
+                  <button type="button" onClick={stopPhotoPick}>Zrušit čekání</button>
+                </div>
+              )}
+              {canUsePixelFinder() && (
+                <div className="input-sources">
+                  <button type="button" disabled={busy} onClick={pickFromPixelFinder}>Z Fotek</button>
+                  <button type="button" disabled={busy} onClick={() => { stopPhotoPick(); fileInputRef.current?.click(); }}>Ze souborů</button>
+                </div>
+              )}
+            </div>
           )}
           {full && <p className="help-text">Nejvýš {MAX_PARENTS} rodičů.</p>}
           {!full && inputItems.length > 0 && (
