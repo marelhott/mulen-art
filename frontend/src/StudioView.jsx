@@ -189,20 +189,31 @@ export default function StudioView(p) {
     [isLight, count, visibleItems, workspaceWidth, atlasRowHeight],
   );
 
-  // Continuous Cmd/Ctrl + wheel thumbnail zoom in light (Atlas) mode
+  // Continuous Cmd/Ctrl + wheel thumbnail zoom in light (Atlas) mode (rAF-coalesced for 60–120fps)
   useEffect(() => {
     if (!isLight) return undefined;
     const node = workspaceRef.current;
     if (!node) return undefined;
+    let pendingDelta = 0;
+    let rafId = 0;
     const onWheel = (event) => {
       if (!(event.metaKey || event.ctrlKey)) return;
       event.preventDefault();
-      const delta = -event.deltaY;
-      if (!delta) return;
-      setThumbSize((current) => adjustedGridZoom(current || atlasRowHeight, delta));
+      if (!event.deltaY) return;
+      pendingDelta += -event.deltaY;
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        const delta = pendingDelta;
+        pendingDelta = 0;
+        setThumbSize((current) => adjustedGridZoom(current || atlasRowHeight, delta));
+      });
     };
     node.addEventListener("wheel", onWheel, { passive: false });
-    return () => node.removeEventListener("wheel", onWheel);
+    return () => {
+      node.removeEventListener("wheel", onWheel);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, [isLight, atlasRowHeight]);
 
   useEffect(() => {
@@ -996,7 +1007,11 @@ export default function StudioView(p) {
           isLight ? (
             <div className="results-grid atlas-justified" style={{ "--thumb-size": `${atlasRowHeight}px` }} onClickCapture={isPrompt ? markCard : undefined} onKeyDownCapture={isPrompt ? markCardByKey : undefined} onDoubleClick={isPrompt ? openCard : undefined}>
               {atlasRows.map((row) => (
-                <div className="atlas-row" key={`row-${row.start}`}>
+                <div
+                  className="atlas-row"
+                  key={`row-${row.start}`}
+                  style={{ containIntrinsicSize: `auto ${row.height}px` }}
+                >
                   {row.cells.map(({ item, index, width, height }) => (
                     <div key={item?.id || `pending-${index}`} style={{ width: `${width}px`, height: `${height}px`, flex: "none" }}>
                       <ImageCard
@@ -1122,6 +1137,8 @@ export default function StudioView(p) {
           isLight={isLight}
           index={viewerIndex}
           total={viewerPool.length}
+          prevImage={viewerIndex > 0 ? viewerPool[viewerIndex - 1] : null}
+          nextImage={viewerIndex >= 0 && viewerIndex < viewerPool.length - 1 ? viewerPool[viewerIndex + 1] : null}
           onClose={() => p.setSelectedImage(null)}
           onNavigate={navigate}
           hasPrev={viewerIndex > 0}

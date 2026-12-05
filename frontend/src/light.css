@@ -16,6 +16,30 @@
   display: none;
 }
 
+/* Okamžité progresivní zvětšení (náhled z mezipaměti ihned na 0 ms, pak ostrý originál bez poskoku) */
+.viewer-thumb-preview {
+  display: block;
+  height: min(84vh, 100%);
+  width: auto;
+  max-width: min(86vw, 100%);
+  max-height: calc(100vh - 96px);
+  object-fit: contain;
+}
+
+.viewer-full-image:not(.is-ready) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.viewer-full-image.is-ready {
+  opacity: 1;
+}
+
 :root[data-theme="light"] {
   /* Exact Google AI Studio (--color-v3-*) tokens */
   --color-v3-surface: #fcfcfc;
@@ -728,16 +752,13 @@
     align-items: flex-start;
     gap: 12px;
     width: 100%;
+    content-visibility: auto;
+    contain: layout style paint;
   }
 
   .atlas-row .image-card {
     flex: none;
     margin: 0;
-    transition:
-      width 0.28s var(--ease-spring-item),
-      height 0.28s var(--ease-spring-item),
-      opacity 0.2s ease,
-      transform 0.24s var(--ease-spring-item);
   }
 
   .atlas-row .image-card .card-image {
@@ -1057,7 +1078,8 @@
   }
 
   .viewer-picture {
-    transition: transform 0.28s var(--ease-spring-open);
+    will-change: transform;
+    transition: transform 0.22s var(--ease-spring-open);
   }
 
   .viewer-picture.is-dragging,

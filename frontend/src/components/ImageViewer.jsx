@@ -14,7 +14,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { urlFor, sourceFor, duration, dateFor } from "../shared";
+import { urlFor, sourceFor, thumbFor, duration, dateFor } from "../shared";
 import { IconButton, Label } from "./controls";
 import { sourceUrl, buildImageUrl } from "../api";
 import { TEXT } from "../texts";
@@ -25,6 +25,8 @@ export function ImageViewer({
   isLight = false,
   index = -1,
   total = 0,
+  prevImage = null,
+  nextImage = null,
   onClose,
   onNavigate,
   hasPrev,
@@ -62,8 +64,13 @@ export function ImageViewer({
     [pan, setPan] = useState({ x: 0, y: 0 }),
     [inspectorOpen, setInspectorOpen] = useState(true),
     [isDragging, setIsDragging] = useState(false),
-    [isWheeling, setIsWheeling] = useState(false);
+    [isWheeling, setIsWheeling] = useState(false),
+    [fullReady, setFullReady] = useState(false);
   const wheelTimer = useRef(null);
+  const pictureRef = useRef(null);
+  const zoomLabelRef = useRef(null);
+  const zoomSliderRef = useRef(null);
+  const liveRef = useRef({ zoom: 1, panX: 0, panY: 0, raf: 0 });
   const stageRef = useRef(null),
     dialogRef = useRef(null),
     closeRef = useRef(null),
@@ -73,13 +80,57 @@ export function ImageViewer({
   const clickStart = useRef(null), moved = useRef(false);
   const source = sourceFor(image),
     settings = image.settings || {},
-    src = urlFor(image);
+    src = urlFor(image),
+    thumbSrc = thumbFor(image),
+    hasDistinctThumb = Boolean(thumbSrc && thumbSrc !== src);
+
+  // Apply GPU transform directly to DOM without React re-render during pan/wheel
+  const applyLiveTransform = (nextZoom, nextX, nextY) => {
+    liveRef.current.zoom = nextZoom;
+    liveRef.current.panX = nextZoom > 1 ? nextX : 0;
+    liveRef.current.panY = nextZoom > 1 ? nextY : 0;
+    if (liveRef.current.raf) return;
+    liveRef.current.raf = window.requestAnimationFrame(() => {
+      liveRef.current.raf = 0;
+      const { zoom: z, panX: x, panY: y } = liveRef.current;
+      const el = pictureRef.current;
+      if (el) {
+        el.style.transform = `translate3d(${z > 1 ? x : 0}px, ${z > 1 ? y : 0}px, 0) scale(${z})`;
+        el.classList.toggle("is-pixelated", z >= 2);
+      }
+      const pct = Math.round(z * 100);
+      if (zoomLabelRef.current) zoomLabelRef.current.textContent = `${pct} %`;
+      if (zoomSliderRef.current) zoomSliderRef.current.value = String(Math.min(800, Math.max(100, pct)));
+    });
+  };
+
   useEffect(() => {
+    liveRef.current.zoom = 1;
+    liveRef.current.panX = 0;
+    liveRef.current.panY = 0;
     setZoom(1);
     setPan({ x: 0, y: 0 });
     setSplit(50);
+    setFullReady(!hasDistinctThumb);
     if (!sourceFor(image)) setMode("details");
-  }, [image.id]);
+  }, [image.id, hasDistinctThumb]);
+
+  // Preload adjacent full-resolution images for instant <- / -> stepping
+  useEffect(() => {
+    const preload = [prevImage, nextImage]
+      .filter(Boolean)
+      .map((item) => {
+        const img = new Image();
+        img.decoding = "async";
+        img.src = urlFor(item);
+        return img;
+      });
+    return () => { preload.length = 0; };
+  }, [prevImage, nextImage]);
+
+  useEffect(() => () => {
+    if (liveRef.current.raf) window.cancelAnimationFrame(liveRef.current.raf);
+  }, []);
   useEffect(() => {
     const previous = document.activeElement;
     closeRef.current?.focus();
@@ -142,38 +193,45 @@ export function ImageViewer({
       const factor = isTrackpad
         ? Math.pow(1.012, -event.deltaY)
         : Math.pow(1.22, event.deltaY < 0 ? 1 : -1);
-      setIsWheeling(true);
+      const cur = liveRef.current;
+      const next = Math.max(1, Math.min(8, cur.zoom * factor));
+      let nextX = cur.panX;
+      let nextY = cur.panY;
+      if (next <= 1.01) {
+        nextX = 0;
+        nextY = 0;
+      } else if (isLight && stage) {
+        const rect = stage.getBoundingClientRect();
+        const cx = event.clientX - (rect.left + rect.width / 2);
+        const cy = event.clientY - (rect.top + rect.height / 2);
+        const ratio = next / cur.zoom;
+        nextX = cx - (cx - cur.panX) * ratio;
+        nextY = cy - (cy - cur.panY) * ratio;
+      }
+      if (!isWheeling) setIsWheeling(true);
+      applyLiveTransform(next <= 1.01 ? 1 : next, nextX, nextY);
       clearTimeout(wheelTimer.current);
-      wheelTimer.current = setTimeout(() => setIsWheeling(false), 120);
-      setZoom((current) => {
-        const next = Math.max(1, Math.min(8, current * factor));
-        if (next <= 1.01) {
-          setPan({ x: 0, y: 0 });
-          return 1;
-        }
-        // Pointer-centered zoom (Atlas ZoomableImageView behavior)
-        if (isLight && stage) {
-          const rect = stage.getBoundingClientRect();
-          const cx = event.clientX - (rect.left + rect.width / 2);
-          const cy = event.clientY - (rect.top + rect.height / 2);
-          const ratio = next / current;
-          setPan((prev) => ({
-            x: cx - (cx - prev.x) * ratio,
-            y: cy - (cy - prev.y) * ratio,
-          }));
-        }
-        return next;
-      });
+      wheelTimer.current = setTimeout(() => {
+        setIsWheeling(false);
+        setZoom(liveRef.current.zoom);
+        setPan({ x: liveRef.current.panX, y: liveRef.current.panY });
+      }, 120);
     };
     stage.addEventListener("wheel", wheel, { passive: false });
     return () => {
       stage.removeEventListener("wheel", wheel);
       clearTimeout(wheelTimer.current);
     };
-  }, [mode, isLight]);
+  }, [mode, isLight, isWheeling]);
   const changeZoom = (value) => {
-    setZoom(Math.max(1, Math.min(8, value)));
-    if (value <= 1) setPan({ x: 0, y: 0 });
+    const clamped = Math.max(1, Math.min(8, value));
+    const nextX = clamped <= 1 ? 0 : liveRef.current.panX;
+    const nextY = clamped <= 1 ? 0 : liveRef.current.panY;
+    liveRef.current.zoom = clamped;
+    liveRef.current.panX = nextX;
+    liveRef.current.panY = nextY;
+    setZoom(clamped);
+    if (clamped <= 1) setPan({ x: 0, y: 0 });
   };
   return (
     <div
@@ -213,6 +271,7 @@ export function ImageViewer({
             <ZoomOut />
           </IconButton>
           <input
+            ref={zoomSliderRef}
             type="range"
             className="viewer-zoom-slider"
             aria-label="Přiblížení obrázku"
@@ -223,7 +282,7 @@ export function ImageViewer({
             value={Math.round(zoom * 100)}
             onChange={(event) => changeZoom(Number(event.target.value) / 100)}
           />
-          <button onClick={() => changeZoom(1)}>
+          <button ref={zoomLabelRef} onClick={() => changeZoom(1)}>
             {Math.round(zoom * 100)} %
           </button>
           <IconButton
@@ -268,34 +327,35 @@ export function ImageViewer({
           </button>
         )}
         <div
+          ref={pictureRef}
           className={`viewer-picture ${mode === "compare" && source ? "compare-picture" : ""} ${isDragging ? "is-dragging" : ""} ${isWheeling ? "is-wheeling" : ""} ${zoom >= 2 ? "is-pixelated" : ""}`}
           style={{
-            transform: `translate(${zoom > 1 ? pan.x : 0}px, ${zoom > 1 ? pan.y : 0}px) scale(${mode === "compare" ? 1 : zoom})`,
+            transform: `translate3d(${zoom > 1 ? pan.x : 0}px, ${zoom > 1 ? pan.y : 0}px, 0) scale(${mode === "compare" ? 1 : zoom})`,
             cursor:
               mode === "compare" ? "default" : zoom > 1 ? (isDragging ? "grabbing" : "grab") : "zoom-out",
             touchAction: "none",
           }}
           onDoubleClick={() => {
             if (!isLight || mode === "compare") return;
-            if (zoom < 1.5) changeZoom(2);
+            if (liveRef.current.zoom < 1.5) changeZoom(2);
             else changeZoom(1);
           }}
-          onClick={() => { if (mode !== "compare" && zoom <= 1 && !moved.current) onClose(); }}
+          onClick={() => { if (mode !== "compare" && liveRef.current.zoom <= 1 && !moved.current) onClose(); }}
           onPointerDown={(event) => {
             pointers.current.set(event.pointerId, {x: event.clientX, y: event.clientY});
             if (pointers.current.size === 2 && mode !== "compare") {
               const [a, b] = [...pointers.current.values()];
-              pinch.current = {distance: Math.hypot(a.x - b.x, a.y - b.y), zoom};
+              pinch.current = {distance: Math.hypot(a.x - b.x, a.y - b.y), zoom: liveRef.current.zoom};
               drag.current = null;
               moved.current = true;
               return;
             }
             clickStart.current = {x: event.clientX, y: event.clientY};
             moved.current = false;
-            if (zoom <= 1 || mode === "compare") return;
+            if (liveRef.current.zoom <= 1 || mode === "compare") return;
             drag.current = {
-              x: event.clientX - pan.x,
-              y: event.clientY - pan.y,
+              x: event.clientX - liveRef.current.panX,
+              y: event.clientY - liveRef.current.panY,
             };
             setIsDragging(true);
             event.currentTarget.setPointerCapture(event.pointerId);
@@ -304,22 +364,29 @@ export function ImageViewer({
             if (pointers.current.has(event.pointerId)) pointers.current.set(event.pointerId, {x: event.clientX, y: event.clientY});
             if (pinch.current && pointers.current.size === 2) {
               const [a, b] = [...pointers.current.values()];
-              changeZoom(pinch.current.zoom * Math.hypot(a.x - b.x, a.y - b.y) / (pinch.current.distance || 1));
+              const next = Math.max(1, Math.min(8, pinch.current.zoom * Math.hypot(a.x - b.x, a.y - b.y) / (pinch.current.distance || 1)));
+              applyLiveTransform(next, liveRef.current.panX, liveRef.current.panY);
               return;
             }
             if (clickStart.current && Math.hypot(event.clientX - clickStart.current.x, event.clientY - clickStart.current.y) > 4) moved.current = true;
-            if (drag.current)
-              setPan({
-                x: event.clientX - drag.current.x,
-                y: event.clientY - drag.current.y,
-              });
+            if (drag.current) {
+              applyLiveTransform(
+                liveRef.current.zoom,
+                event.clientX - drag.current.x,
+                event.clientY - drag.current.y,
+              );
+            }
           }}
           onPointerUp={(event) => {
             pointers.current.delete(event.pointerId);
             if (pointers.current.size < 2) pinch.current = null;
             clickStart.current = null;
-            drag.current = null;
-            setIsDragging(false);
+            if (drag.current) {
+              drag.current = null;
+              setIsDragging(false);
+              setZoom(liveRef.current.zoom);
+              setPan({ x: liveRef.current.panX, y: liveRef.current.panY });
+            }
           }}
           onPointerCancel={(event) => {
             pointers.current.delete(event.pointerId);
@@ -330,7 +397,31 @@ export function ImageViewer({
             setIsDragging(false);
           }}
         >
-          <RetryImage src={src} alt="Zvětšený výsledek" draggable={false} />
+          {hasDistinctThumb && !fullReady && (
+            <img
+              className="viewer-thumb-preview"
+              src={thumbSrc}
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              decoding="sync"
+              style={
+                image.width && image.height
+                  ? { aspectRatio: `${image.width} / ${image.height}` }
+                  : undefined
+              }
+            />
+          )}
+          <RetryImage
+            key={src}
+            className={hasDistinctThumb ? `viewer-full-image ${fullReady ? "is-ready" : ""}` : undefined}
+            src={src}
+            alt="Zvětšený výsledek"
+            draggable={false}
+            decoding="async"
+            fetchPriority="high"
+            onLoad={() => setFullReady(true)}
+          />
           {mode === "compare" && source && (
             <>
               <img
