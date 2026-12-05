@@ -136,11 +136,43 @@
   }
 
   .control-label {
+    display: block;
     font-size: 11px;
     font-weight: 500;
-    letter-spacing: 0.3px;
+    letter-spacing: 0.1px;
     color: var(--color-v3-text-var);
-    text-transform: none;
+    text-transform: lowercase;
+  }
+
+  .control-label::first-letter {
+    text-transform: uppercase;
+  }
+
+  .activity-log summary,
+  .viewer-tabs button,
+  .comparison-labels span,
+  .resolution-values span,
+  .preset-actions .toolbar-button,
+  .pending-card > span {
+    text-transform: lowercase;
+  }
+
+  .activity-log summary::first-letter,
+  .viewer-tabs button::first-letter,
+  .comparison-labels span::first-letter,
+  .resolution-values span::first-letter,
+  .preset-actions .toolbar-button::first-letter,
+  .pending-card > span::first-letter {
+    text-transform: uppercase;
+  }
+
+  .cta-text {
+    display: inline-block;
+    text-transform: lowercase;
+  }
+
+  .cta-text::first-letter {
+    text-transform: uppercase;
   }
 
   .control-block {
@@ -1559,8 +1591,8 @@
         display: block;
         padding: 10px 8px 3px;
         font-size: 11px;
-        letter-spacing: 0.4px;
-        text-transform: uppercase;
+        letter-spacing: 0.1px;
+        text-transform: none;
         color: var(--color-v3-text-var);
       }
       > .left-panel {

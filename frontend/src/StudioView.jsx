@@ -842,7 +842,7 @@ export default function StudioView(p) {
         <button className="library-launch" onClick={() => setLibraryOpen(true)}>
           <Images size={18} />
           <span>
-            KNIHOVNA<small>Přetáhni výsledek do vstupů</small>
+            <span className="cta-text">KNIHOVNA</span><small>Přetáhni výsledek do vstupů</small>
           </span>
           <ChevronRight size={15} />
         </button>
@@ -1101,7 +1101,7 @@ export default function StudioView(p) {
               onClick={() => isAtelier ? p.handleGenerateAtelier() : addInputs()}
             >
               <Upload size={14} />
-              {isAtelier ? "VYTVOŘIT STUDIE" : "PŘIDAT OBRÁZKY"}
+              <span className="cta-text">{isAtelier ? "VYTVOŘIT STUDIE" : "PŘIDAT OBRÁZKY"}</span>
             </button>
           </div>
         )}

@@ -571,22 +571,22 @@ export function ImageViewer({
             onClick={onReuse}
           >
             <ImagePlus size={16} />
-            POUŽÍT JAKO VSTUP
+            <span className="cta-text">POUŽÍT JAKO VSTUP</span>
           </button>
           {onRepeat && image.settings && image.context !== "input" && (
             <button className="toolbar-button" onClick={onRepeat}>
               <Repeat size={14} />
-              {TEXT.repeat}
+              <span className="cta-text">{TEXT.repeat}</span>
             </button>
           )}
           <button className="toolbar-button" onClick={onDownload}>
             <ArrowDownToLine size={14} />
-            STÁHNOUT ORIGINÁL
+            <span className="cta-text">STÁHNOUT ORIGINÁL</span>
           </button>
           {image.id && image.url?.startsWith("/library/") && (
             <button className="toolbar-button" disabled={exporting} onClick={exportPrint}>
               <Printer size={14} />
-              {exporting ? "PŘIPRAVUJI EXPORT…" : TEXT.exportPrint}
+              <span className="cta-text">{exporting ? "PŘIPRAVUJI EXPORT…" : TEXT.exportPrint}</span>
             </button>
           )}
         </footer>
