@@ -49,7 +49,7 @@ export function VariControls({value, update, models, inputCount, generating, onG
   const distance = NANO_DISTANCES.find(item => item.id === value.distance) || NANO_DISTANCES[1];
   return <>
     <button className="primary-button generate" disabled={!inputCount || !picked} onClick={onGenerate}>
-      <Layers3 size={16} />{generating ? "PŘIDAT DO FRONTY" : "VYTVOŘIT VARIANTY"}
+      <Layers3 size={16} /><span className="cta-text">{generating ? "PŘIDAT DO FRONTY" : "VYTVOŘIT VARIANTY"}</span>
     </button>
     {inputBlock}
     <CountField value={value.count} update={update} label="POČET NA MODEL A OBRÁZEK"
@@ -89,7 +89,7 @@ export function CollageControls({value, update, models: allModels, inputCount, g
   const tooMany = inputCount > COLLAGE_MAX_SOURCES;
   return <>
     <button className="primary-button generate" disabled={!inputCount || !picked || tooMany} onClick={onGenerate}>
-      <Combine size={16} />{generating ? "PŘIDAT DO FRONTY" : "VYTVOŘIT KOLÁŽ"}
+      <Combine size={16} /><span className="cta-text">{generating ? "PŘIDAT DO FRONTY" : "VYTVOŘIT KOLÁŽ"}</span>
     </button>
     {inputBlock}
     {!fused && <CountField value={value.count} update={update} label="POČET NA MODEL A VSTUP" />}

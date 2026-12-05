@@ -157,6 +157,21 @@
     border-radius: 7px;
   }
 
+  .brand-mono-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
   .icon-rail > button {
     flex-direction: row;
     justify-content: center;
@@ -276,6 +291,15 @@
 
   .primary-button:disabled {
     opacity: 0.42;
+  }
+
+  .primary-button .cta-text {
+    display: inline-block;
+    text-transform: lowercase;
+  }
+
+  .primary-button .cta-text::first-letter {
+    text-transform: uppercase;
   }
 
   .toolbar-button,
@@ -632,6 +656,49 @@
   .workspace {
     background: var(--color-v3-surface-container);
     position: relative;
+  }
+
+  /* Compact single-row top bar above gallery in light mode */
+  .atlas-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 32px;
+    margin-bottom: 10px;
+  }
+
+  .atlas-top-title {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .atlas-top-title h1 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--color-v3-text);
+  }
+
+  .atlas-top-count {
+    font-size: 12px;
+    color: var(--color-v3-text-var);
+    white-space: nowrap;
+  }
+
+  .atlas-top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .atlas-top-actions .toolbar-button {
+    height: 30px;
+    padding: 0 11px;
   }
 
   .workspace-toolbar h1 {
@@ -1285,7 +1352,7 @@
       > .workspace {
         grid-column: 3;
         grid-row: 2;
-        padding: 12px 18px 28px;
+        padding: 10px 18px 28px;
       }
       > .right-panel {
         grid-column: 4;

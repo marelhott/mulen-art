@@ -562,7 +562,11 @@ export default function StudioView(p) {
     <div className={`studio ${rightOpen ? "" : "right-hidden"} ${isBreeder ? "is-breeder" : ""} ${railWide ? "rail-wide" : ""}`}>
       <nav className="icon-rail" aria-label="Navigace studia">
         <a href="#" className="brand-symbol" aria-label="Mulen Art">
-          <img src="/favicon.svg?v=3" width="34" height="34" alt="" />
+          {isLight ? (
+            <span className="brand-mono-mark" aria-hidden="true">M</span>
+          ) : (
+            <img src="/favicon.svg?v=3" width="34" height="34" alt="" />
+          )}
         </a>
         <div className="rail-group">Tvorba</div>
         <button className={isVari ? "active" : ""} onClick={() => setTab("vari")} title="Vari — sourozenci jednoho obrázku přes OpenRouter a Venice">
@@ -649,7 +653,7 @@ export default function StudioView(p) {
           }}
         >
           <Sparkles size={16} />
-          {p.isGenerating ? "PŘIDAT DO FRONTY" : "GENEROVAT"}
+          <span className="cta-text">{p.isGenerating ? "PŘIDAT DO FRONTY" : "GENEROVAT"}</span>
         </button>
         {inputBlock}
         <div className="control-block">
@@ -812,6 +816,48 @@ export default function StudioView(p) {
         </>}
       </aside>
       <main className="workspace" ref={workspaceRef}>
+        {isLight ? (
+          <div className="atlas-top-row">
+            <div className="atlas-top-title">
+              <h1>
+                {tab === "library" ? "Knihovna" : isAtelier ? "Ateliér" : isReimagine ? "unCLIP" : isPrompt ? "Reduce" : isVari ? "Vari" : isCollage ? "Koláž" : "Plátno"}
+              </h1>
+              <span className="atlas-top-count">
+                {tab === "library"
+                  ? `${items.length} položek`
+                  : p.isGenerating
+                    ? `${p.readyCount} / ${p.outputCount} hotovo`
+                    : `${unfiltered.filter(Boolean).length} položek`}
+              </span>
+            </div>
+            <div className="atlas-top-actions">
+              <div className="density-control">
+                <button type="button" className="density-step" aria-label="Menší miniatury" onClick={() => setThumbSize(Math.max(100, Number(size) - 40))}>−</button>
+                <button type="button" className="density-step" aria-label="Větší miniatury" onClick={() => setThumbSize(Math.min(440, Number(size) + 40))}>+</button>
+                <button
+                  className={thumbSize ? "" : "active"}
+                  onClick={() => setThumbSize(0)}
+                >
+                  Auto
+                </button>
+              </div>
+              {isPrompt && (
+                <button className={`toolbar-button ${sheetView ? "active" : ""}`} aria-pressed={sheetView} onClick={() => setSheetView(!sheetView)}>
+                  <Images size={13} /> {sheetView ? "Jednotlivě" : "Přehled"}
+                </button>
+              )}
+              <button
+                className="toolbar-button"
+                disabled={!items.some(Boolean) || exporting}
+                onClick={() => exportImages()}
+              >
+                <ArrowDownToLine size={12} />
+                {exporting ? `Balím… ${exportProgress}` : "Exportovat vše"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
         <div className="workspace-toolbar">
           <div>
             <h1>
@@ -876,13 +922,15 @@ export default function StudioView(p) {
             </button>
           </div>
         </div>
+          </>
+        )}
         {p.error && (
           <div className="error-banner" role="alert">
             <span>{p.error}</span>
             <button type="button" aria-label="Zavřít hlášení" onClick={() => p.setError("")}><X size={13} /></button>
           </div>
         )}
-        {!isReimagine && !isCanvas && (
+        {!isLight && !isReimagine && !isCanvas && (
           <div className="canvas-actions">
             <button className={`toolbar-button ${selecting ? "active" : ""}`} aria-pressed={selecting}
               onClick={() => {setSelecting(!selecting); setSelection(new Set());}}>

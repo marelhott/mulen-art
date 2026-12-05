@@ -13,7 +13,7 @@ export function ReimagineControls({value: r, update, inputCount, generating, onG
   const mode = REIMAGINE_MODES.find(item => item.id === r.mode) || REIMAGINE_MODES[0];
   return <>
     <button className="primary-button generate" disabled={!inputCount} onClick={onGenerate}>
-      <Shuffle size={16} />{generating ? "PŘIDAT DO FRONTY" : metamorph ? "VYTVOŘIT METAMORFÓZY" : "VYTVOŘIT VARIANTY"}
+      <Shuffle size={16} /><span className="cta-text">{generating ? "PŘIDAT DO FRONTY" : metamorph ? "VYTVOŘIT METAMORFÓZY" : "VYTVOŘIT VARIANTY"}</span>
     </button>
     <div className="control-block">
       <Label>REŽIM</Label>

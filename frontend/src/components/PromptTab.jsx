@@ -19,7 +19,7 @@ export function PromptControls({value, update, marks, scores, examples, onOpenEx
   const hint = !inputCount ? "Přidej jeden nebo víc obrázků." : !picked ? "Vyber alespoň jeden model." : !count ? "Zaškrtni aspoň jeden prompt." : `${inputCount} × ${picked} × ${count} = ${total} obrázků`;
   return <>
     <button className="primary-button generate" disabled={!inputCount || !picked || !count} onClick={onGenerate}>
-      <ScrollText size={16} />{generating ? "PŘIDAT DO FRONTY" : "GENEROVAT"}
+      <ScrollText size={16} /><span className="cta-text">{generating ? "PŘIDAT DO FRONTY" : "GENEROVAT"}</span>
     </button>
     <span className="help-text" aria-live="polite">{hint}</span>
     {inputBlock}

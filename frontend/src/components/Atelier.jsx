@@ -121,7 +121,7 @@ export function AtelierControls({atelier: a, update, models, archives = [], arch
   const total = Number(a.count || 0) * activeIds.length;
   return <>
     <button className="primary-button generate" disabled={!activeIds.length || !choices.length || (a.mode === "archive" && !archives.some(item => item.id === (a.archive || "hofmann")))} onClick={onGenerate}>
-      <Sparkles size={16} />{generating ? "PŘIDAT STUDIE DO FRONTY" : "VYTVOŘIT STUDIE"}
+      <Sparkles size={16} /><span className="cta-text">{generating ? "PŘIDAT STUDIE DO FRONTY" : "VYTVOŘIT STUDIE"}</span>
     </button>
     <div className="control-block atelier-modes">
       <Label>ZPŮSOB TVORBY</Label>
