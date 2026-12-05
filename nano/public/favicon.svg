@@ -1,0 +1,9 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background Circle (Black) -->
+  <circle cx="32" cy="32" r="32" fill="#0a0f0d"/>
+  
+  <!-- Sparkle/Star Icon (White) -->
+  <path d="M32 12L34.5 24.5L47 27L34.5 29.5L32 42L29.5 29.5L17 27L29.5 24.5L32 12Z" fill="white"/>
+  <path d="M48 38L49.5 44.5L56 46L49.5 47.5L48 54L46.5 47.5L40 46L46.5 44.5L48 38Z" fill="white" opacity="0.6"/>
+  <path d="M14 42L15 46L19 47L15 48L14 52L13 48L9 47L13 46L14 42Z" fill="white" opacity="0.4"/>
+</svg>

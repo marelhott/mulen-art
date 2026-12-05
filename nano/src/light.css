@@ -1,0 +1,358 @@
+/* ==========================================================================
+   Mulen Nano — Výchozí světlý vzhled (sjednocený s Mulen Art / Google AI Studio).
+   Všechna pravidla jsou striktně uzavřena pod [data-theme="light"].
+   Tmavý vzhled Nano (index.css) zůstává 100 % nedotčený.
+   ========================================================================== */
+
+:root[data-theme='light'] {
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Exact Google AI Studio (--color-v3-*) tokens matching Mulen Art */
+  --bg-main: #fcfcfc;
+  --bg-soft: #f5f5f5;
+  --bg-card: #f5f5f5;
+  --bg-card-hover: #efefef;
+  --bg-card-2: #ffffff;
+  --bg-input: #ffffff;
+  --bg-panel: #f7f7f7;
+  --bg-panel-hover: rgba(28, 28, 28, 0.05);
+  --bg-elevated: #fcfcfc;
+  --bg-elevated-soft: #fcfcfc;
+  --bg-contrast: rgba(28, 28, 28, 0.04);
+  --bg-contrast-strong: #f3f3f3;
+  --bg-canvas: #ffffff;
+  --modal-stage-bg: #ffffff;
+  --modal-panel-bg: #fcfcfc;
+
+  /* Neutral charcoal text */
+  --text-primary: #1c1c1c;
+  --text-secondary: rgba(28, 28, 28, 0.68);
+  --text-muted: rgba(28, 28, 28, 0.52);
+  --text-soft: rgba(28, 28, 28, 0.42);
+  --text-inverse: #ffffff;
+  --text-1: #1c1c1c;
+  --text-2: rgba(28, 28, 28, 0.68);
+  --text-3: rgba(28, 28, 28, 0.52);
+
+  /* Crisp hairlines */
+  --border-color: rgba(28, 28, 28, 0.08);
+  --border-strong: rgba(28, 28, 28, 0.16);
+  --border-soft: rgba(28, 28, 28, 0.06);
+
+  /* Graphite accent matching Mulen Art */
+  --accent: #46484e;
+  --accent-deep: #36383d;
+  --accent-hover: #36383d;
+  --accent-contrast: #ffffff;
+
+  /* Radii & subtle shadows */
+  --radius-1: 10px;
+  --radius-2: 14px;
+  --shadow-1: 0 0 0 0.5px rgba(28, 28, 28, 0.08), 0 2px 8px 0 rgba(0, 0, 0, 0.03);
+  --shadow-2: 0 0 0 0.5px rgba(28, 28, 28, 0.10), 0 12px 32px -8px rgba(0, 0, 0, 0.10);
+
+  /* Scrollbar */
+  --scrollbar-thumb: rgba(28, 28, 28, 0.18);
+  --scrollbar-track: transparent;
+
+  /* No green dot pattern, no noise, no vignette */
+  --page-pattern-dot: transparent;
+  --page-pattern-dot-alt: transparent;
+  --canvas-vignette: transparent;
+  --canvas-noise-opacity: 0;
+
+  /* Highlights & selection */
+  --surface-highlight: rgba(28, 28, 28, 0.04);
+  --surface-highlight-strong: rgba(28, 28, 28, 0.08);
+  --menu-gradient-top: transparent;
+  --selection-surface: rgba(70, 72, 78, 0.12);
+  --selection-border: rgba(70, 72, 78, 0.24);
+  --selection-text: #1c1c1c;
+  --meta-theme-color: #fcfcfc;
+
+  --glow-green: rgba(70, 72, 78, 0.08);
+  --glow-blue: rgba(70, 72, 78, 0.08);
+  --glow-amber: rgba(70, 72, 78, 0.08);
+  --glow-rose: rgba(192, 53, 43, 0.08);
+}
+
+/* Clean white/off-white background without Cairn noise grain or dot pattern */
+html[data-theme='light'],
+html[data-theme='light'] body {
+  background-color: #fcfcfc !important;
+  background-image: none !important;
+  color: #1c1c1c !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+}
+
+html[data-theme='light'] body::before {
+  display: none !important;
+}
+
+/* Custom scrollbars — subtle neutral gray */
+html[data-theme='light'] ::-webkit-scrollbar-thumb,
+html[data-theme='light'] .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(28, 28, 28, 0.16) !important;
+  border-color: transparent !important;
+}
+
+html[data-theme='light'] ::-webkit-scrollbar-thumb:hover,
+html[data-theme='light'] .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(28, 28, 28, 0.28) !important;
+}
+
+/* Left Icon Rail — match Mulen Art's #f5f5f5 rail */
+html[data-theme='light'] .mn-icon-rail {
+  width: 56px !important;
+  background: #f5f5f5 !important;
+  border-right: 1px solid rgba(28, 28, 28, 0.08) !important;
+  padding-top: 14px !important;
+  padding-bottom: 14px !important;
+  gap: 6px !important;
+}
+
+html[data-theme='light'] .mn-rail-divider {
+  background: rgba(28, 28, 28, 0.08) !important;
+}
+
+html[data-theme='light'] .mn-app-switch {
+  width: 42px !important;
+  min-height: 40px !important;
+  border-radius: 10px !important;
+  color: #1c1c1c !important;
+}
+
+html[data-theme='light'] .mn-app-switch:hover {
+  background: rgba(28, 28, 28, 0.06) !important;
+}
+
+html[data-theme='light'] .mn-app-switch-logo {
+  filter: none !important;
+  opacity: 0.78 !important;
+}
+
+html[data-theme='light'] .mn-rail-btn {
+  width: 44px !important;
+  min-height: 40px !important;
+  border-radius: 9px !important;
+  color: rgba(28, 28, 28, 0.56) !important;
+}
+
+html[data-theme='light'] .mn-rail-btn:hover {
+  background: rgba(28, 28, 28, 0.045) !important;
+  color: #1c1c1c !important;
+}
+
+html[data-theme='light'] .mn-rail-btn[data-active='true'] {
+  background: rgba(28, 28, 28, 0.08) !important;
+  color: #1c1c1c !important;
+}
+
+html[data-theme='light'] .mn-rail-label {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-weight: 500 !important;
+  font-size: 9px !important;
+}
+
+html[data-theme='light'] .mn-rail-indicator {
+  display: none !important;
+}
+
+/* Header — compact AI Studio bar */
+html[data-theme='light'] .mn-header {
+  background: #fcfcfc !important;
+  border-bottom: 1px solid rgba(28, 28, 28, 0.08) !important;
+  padding-top: 10px !important;
+  padding-bottom: 10px !important;
+  min-height: 48px !important;
+}
+
+html[data-theme='light'] .mn-header h1 {
+  text-transform: none !important;
+  letter-spacing: -0.01em !important;
+  font-weight: 600 !important;
+  font-size: 13px !important;
+  color: #1c1c1c !important;
+}
+
+html[data-theme='light'] .mn-header-pill {
+  background: #ffffff !important;
+  border: 1px solid rgba(28, 28, 28, 0.12) !important;
+  color: rgba(28, 28, 28, 0.75) !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-weight: 500 !important;
+  font-size: 11px !important;
+  height: 28px !important;
+  padding: 0 11px !important;
+  border-radius: 999px !important;
+}
+
+html[data-theme='light'] .mn-header-pill:hover {
+  background: #f5f5f5 !important;
+  color: #1c1c1c !important;
+}
+
+/* Side panels & main canvas */
+html[data-theme='light'] .cairn-panel-left,
+html[data-theme='light'] .cairn-panel-right {
+  background: #fcfcfc !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+
+html[data-theme='light'] .cairn-panel-left {
+  border-right: 1px solid rgba(28, 28, 28, 0.08) !important;
+}
+
+html[data-theme='light'] .cairn-panel-right {
+  border-left: 1px solid rgba(28, 28, 28, 0.08) !important;
+}
+
+html[data-theme='light'] .canvas-surface {
+  background: #ffffff !important;
+  background-image: none !important;
+}
+
+/* Primary CTA — graphite AI Studio pill matching Mulen Art */
+html[data-theme='light'] .mn-action-primary {
+  background: #46484e !important;
+  border: 1px solid #46484e !important;
+  color: #ffffff !important;
+  border-radius: 8px !important;
+  font-weight: 500 !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06) !important;
+}
+
+html[data-theme='light'] .mn-action-primary:hover:not(:disabled) {
+  background: #36383d !important;
+  border-color: #36383d !important;
+}
+
+html[data-theme='light'] .mn-action-primary:disabled {
+  background: #e5e5e7 !important;
+  border-color: #e5e5e7 !important;
+  color: rgba(28, 28, 28, 0.4) !important;
+  box-shadow: none !important;
+}
+
+/* Secondary / subaction buttons */
+html[data-theme='light'] .mn-subaction,
+html[data-theme='light'] .mn-subaction-variants,
+html[data-theme='light'] .mn-subaction-models,
+html[data-theme='light'] .mn-quiet-button,
+html[data-theme='light'] .mn-toolbar-button {
+  background: #ffffff !important;
+  border: 1px solid rgba(28, 28, 28, 0.12) !important;
+  color: #1c1c1c !important;
+  border-radius: 8px !important;
+  font-weight: 500 !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  box-shadow: none !important;
+}
+
+html[data-theme='light'] .mn-subaction:hover:not(:disabled),
+html[data-theme='light'] .mn-subaction-variants:hover:not(:disabled),
+html[data-theme='light'] .mn-subaction-models:hover:not(:disabled),
+html[data-theme='light'] .mn-quiet-button:hover:not(:disabled),
+html[data-theme='light'] .mn-toolbar-button:hover:not(:disabled) {
+  background: #f5f5f5 !important;
+  border-color: rgba(28, 28, 28, 0.2) !important;
+}
+
+/* Segmented / Option buttons */
+html[data-theme='light'] .mn-option-button {
+  background: #ffffff !important;
+  border: 1px solid rgba(28, 28, 28, 0.1) !important;
+  color: rgba(28, 28, 28, 0.72) !important;
+  border-radius: 7px !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-weight: 500 !important;
+}
+
+html[data-theme='light'] .mn-option-button:hover:not(:disabled) {
+  background: #f5f5f5 !important;
+  color: #1c1c1c !important;
+}
+
+html[data-theme='light'] .mn-option-button-active {
+  background: #46484e !important;
+  border-color: #46484e !important;
+  color: #ffffff !important;
+}
+
+/* Count selector */
+html[data-theme='light'] .mn-count-selector {
+  background: #f3f3f3 !important;
+  border: 1px solid rgba(28, 28, 28, 0.08) !important;
+  border-radius: 8px !important;
+}
+
+html[data-theme='light'] .mn-count-option {
+  color: rgba(28, 28, 28, 0.62) !important;
+}
+
+html[data-theme='light'] .mn-count-option-active {
+  background: #ffffff !important;
+  color: #1c1c1c !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+}
+
+/* Inputs, textareas, upload zones */
+html[data-theme='light'] .control-surface,
+html[data-theme='light'] .mn-field > input,
+html[data-theme='light'] textarea,
+html[data-theme='light'] select {
+  background: #ffffff !important;
+  border-color: rgba(28, 28, 28, 0.12) !important;
+  color: #1c1c1c !important;
+}
+
+html[data-theme='light'] .mn-field > input:focus,
+html[data-theme='light'] textarea:focus,
+html[data-theme='light'] select:focus {
+  border-color: #46484e !important;
+  box-shadow: 0 0 0 2px rgba(70, 72, 78, 0.12) !important;
+}
+
+html[data-theme='light'] .mn-upload-zone,
+html[data-theme='light'] .mn-upload-tile {
+  background: #f8f8f8 !important;
+  border: 1px dashed rgba(28, 28, 28, 0.18) !important;
+  border-radius: 10px !important;
+}
+
+html[data-theme='light'] .mn-upload-zone:hover,
+html[data-theme='light'] .mn-upload-tile:hover {
+  background: #f3f3f3 !important;
+  border-color: rgba(28, 28, 28, 0.3) !important;
+}
+
+html[data-theme='light'] .mn-section-label {
+  color: rgba(28, 28, 28, 0.56) !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-weight: 500 !important;
+}
+
+html[data-theme='light'] .mn-checkbox-box {
+  background: #ffffff !important;
+  border-color: rgba(28, 28, 28, 0.22) !important;
+}
+
+html[data-theme='light'] .mn-checkbox-box-active {
+  background: #46484e !important;
+  border-color: #46484e !important;
+  color: #ffffff !important;
+}
+
+/* Neutralize any leftover green/emerald Tailwind utility accents in light mode */
+html[data-theme='light'] .border-\[\#cdd8ba\] {
+  border-color: rgba(28, 28, 28, 0.08) !important;
+}

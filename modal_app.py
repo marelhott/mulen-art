@@ -628,13 +628,19 @@ def get_breeder_genes():
 
 
 @app.function(
-    image=base_image.add_local_dir("frontend/dist", "/app/frontend/dist"),
+    image=base_image
+        .add_local_dir("frontend/dist", "/app/frontend/dist")
+        .add_local_dir("nano/dist", "/app/nano/dist"),
     volumes={"/outputs": outputs, "/state": state, "/archives": archives},
     # Stays warm for 15 minutes after the last request: a cold start (image, Volume, record scan) takes ~20 s.
     min_containers=0, max_containers=1, scaledown_window=900,
     cpu=2, memory=2048,  # thumbnails of 2048 px PNGs are decoded here; 0.25 CPU made them take 20+ s
-    # STUDIO_USERNAME / STUDIO_PASSWORD, optional MONTHLY_IMAGE_LIMIT and MAX_JOBS_PER_REQUEST.
-    secrets=[modal.Secret.from_name("img2img-auth")],
+    # STUDIO_USERNAME / STUDIO_PASSWORD, plus nano-keys (OpenRouter/Venice) and nano-r2 (Cloudflare R2 + Bank).
+    secrets=[
+        modal.Secret.from_name("img2img-auth"),
+        nano_secret,
+        modal.Secret.from_name("nano-r2"),
+    ],
 )
 @modal.concurrent(max_inputs=20)
 @modal.asgi_app(label="i")
@@ -652,6 +658,7 @@ def web():
         spend=month_spend, monthly_budget_usd=optional_float_env("MONTHLY_BUDGET_USD"),
         max_jobs_per_request=optional_int_env("MAX_JOBS_PER_REQUEST", DEFAULT_MAX_JOBS_PER_REQUEST),
         frontend_dir="/app/frontend/dist",
+        nano_dir="/app/nano/dist",
         nano_models=lambda: nano_status.remote(),
         warm=lambda model_id: ImageWorker(model_id=model_id).warm.spawn(),
         breeder_genes=lambda: get_breeder_genes(),

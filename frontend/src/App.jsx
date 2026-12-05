@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import StudioView from "./StudioView";
+import AppLauncher from "./components/AppLauncher";
 import { useJobs, loadStoredJobs, EMPTY_JOB } from "./useJobs";
 import { averageWorkerSeconds, controlsFromSettings, usageLabel, isMixId, mixEntry, MIX_STORAGE_KEY, idsForSource, sourceOf, planVariants, DEFAULT_VARIANTS, VARIANTS_STORAGE_KEY, atelierBaseSeed, atelierFromSettings } from "./studioTools";
 import { randomId, safeStorage } from "./shared";
@@ -25,6 +26,28 @@ function fileToBase64(file) {
 }
 
 function App() {
+  const [activeApp, setActiveApp] = useState(() => {
+    if (typeof window === "undefined") return "art";
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("app") === "art") {
+      safeStorage.set("mulen-active-app", "art");
+      params.delete("app");
+      const nextSearch = params.toString();
+      const nextUrl = window.location.pathname + (nextSearch ? `?${nextSearch}` : "") + window.location.hash;
+      window.history.replaceState(null, "", nextUrl);
+      return "art";
+    }
+    const stored = safeStorage.get("mulen-active-app");
+    if (stored === "art" || stored === "nano") return stored;
+    return null;
+  });
+
+  useEffect(() => {
+    if (activeApp === "nano" && typeof window !== "undefined") {
+      window.location.replace("/nano/");
+    }
+  }, [activeApp]);
+
   const [usage, setUsage] = useState(null);
   const [variants, setVariants] = useState(() => {
     try { return {...DEFAULT_VARIANTS, ...JSON.parse(safeStorage.get(VARIANTS_STORAGE_KEY) || "{}"), enabled: false}; }
@@ -751,6 +774,25 @@ function App() {
     anchor.href = selectedImage.downloadUrl || selectedImage.src;
     anchor.download = selectedImage.filename || "img2img-output.png";
     anchor.click();
+  }
+
+  if (activeApp === "nano") {
+    return null;
+  }
+
+  if (activeApp === null) {
+    return (
+      <AppLauncher
+        onSelectArt={() => {
+          safeStorage.set("mulen-active-app", "art");
+          setActiveApp("art");
+        }}
+        onSelectNano={() => {
+          safeStorage.set("mulen-active-app", "nano");
+          window.location.href = "/nano/";
+        }}
+      />
+    );
   }
 
   return (

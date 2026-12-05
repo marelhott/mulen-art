@@ -21,6 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 
 from app_runtime import picker
+from app_runtime.nano_web_api import create_nano_router
 from app_runtime.job_flags import cancel_children, is_job_cancelled
 from app_runtime.core import get_options, get_config_item, parse_input, decode_image, check_job_size
 from app_runtime.server import (api_atelier_photo, api_atelier_photos, api_options, OUTPUTS_DIR, THUMBS_DIR, api_library_save, load_deleted_ids,
@@ -105,7 +106,7 @@ def optional_int_env(name, default=None):
 
 def create_app(*, jobs, usage, submit, refresh, commit, username, password,
                monthly_limit=None, max_jobs_per_request=DEFAULT_MAX_JOBS_PER_REQUEST, cancel=None, cancel_breeder=None,
-               frontend_dir=None, auth_enabled=True, spend=None, monthly_budget_usd=None, nano_models=None,
+               frontend_dir=None, nano_dir=None, auth_enabled=True, spend=None, monthly_budget_usd=None, nano_models=None,
                background_commit=False, warm=None, breeder_genes=None):
     if auth_enabled and (not username or not password):
         raise ValueError("Application credentials are required when authentication is enabled")
@@ -348,7 +349,7 @@ def create_app(*, jobs, usage, submit, refresh, commit, username, password,
 
     @app.middleware("http")
     async def fresh_frontend_entry(request: Request, call_next):
-        entry = request.url.path in {"/", "/index.html"}
+        entry = request.url.path in {"/", "/index.html", "/nano", "/nano/", "/nano/index.html"}
         if entry:
             # StaticFiles ETags depend on size/mtime. Image builds can preserve those
             # across changed, equal-length asset names and incorrectly answer 304.
@@ -899,6 +900,22 @@ def create_app(*, jobs, usage, submit, refresh, commit, username, password,
             result = patch_prompt_marks(payload)
             commit_soon()
             return result
+
+    app.include_router(create_nano_router())
+
+    if nano_dir and Path(nano_dir).is_dir():
+        nano_root = Path(nano_dir).resolve()
+
+        @app.get("/nano")
+        def nano_redirect():
+            return RedirectResponse("/nano/", status_code=307)
+
+        @app.get("/nano/{subpath:path}")
+        def nano_spa(subpath: str):
+            candidate = (nano_root / subpath).resolve() if subpath else (nano_root / "index.html")
+            if candidate.is_file() and (candidate == nano_root or nano_root in candidate.parents):
+                return FileResponse(candidate)
+            return FileResponse(nano_root / "index.html")
 
     if frontend_dir and Path(frontend_dir).is_dir():
         app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")

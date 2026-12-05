@@ -1,4 +1,5 @@
 import { apiFetch } from "./api";
+import { NanoDotLogo } from "./components/AppLauncher";
 import { ATLAS_MAX_ROW_HEIGHT, ATLAS_MIN_ROW_HEIGHT, adjustedGridZoom, packJustifiedRows } from "./atlasGrid";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -581,6 +582,20 @@ export default function StudioView(p) {
             <img src="/favicon.svg?v=3" width="34" height="34" alt="" />
           )}
         </a>
+        <button
+          type="button"
+          className="app-switch-btn"
+          title="Přepnout na Mulen Nano"
+          aria-label="Přepnout na Mulen Nano"
+          onClick={() => {
+            try { window.localStorage.setItem("mulen-active-app", "nano"); } catch {}
+            window.location.href = "/nano/";
+          }}
+        >
+          <NanoDotLogo size={18} />
+          <span data-name="Nano">NANO</span>
+        </button>
+        <div className="rail-sep" />
         <div className="rail-group">Tvorba</div>
         <button className={isVari ? "active" : ""} onClick={() => setTab("vari")} title="Vari — sourozenci jednoho obrázku přes OpenRouter a Venice">
           <Layers3 /><span data-name="Vari">VARI</span>
