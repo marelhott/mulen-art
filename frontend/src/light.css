@@ -219,11 +219,12 @@
     border-radius: 7px;
   }
 
-  .brand-mono-svg {
-    width: 21px;
-    height: 18px;
+  .brand-mono-img {
+    width: 24px;
+    height: 24px;
     display: block;
-    fill: var(--accent);
+    object-fit: contain;
+    border-radius: 0;
     flex-shrink: 0;
   }
 
