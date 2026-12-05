@@ -1,4 +1,5 @@
 import { apiFetch } from "./api";
+import { ATLAS_MAX_ROW_HEIGHT, ATLAS_MIN_ROW_HEIGHT, adjustedGridZoom, packJustifiedRows } from "./atlasGrid";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDownToLine,
@@ -177,6 +178,32 @@ export default function StudioView(p) {
     Math.min(440, Math.floor((workspaceWidth - 20 * (columns - 1)) / columns)),
   );
   const size = thumbSize || automatic;
+  const isLight = theme === "light";
+  const visibleItems = useMemo(
+    () => items.slice(0, Math.min(visible, count)),
+    [items, visible, count],
+  );
+  const atlasRowHeight = Math.min(ATLAS_MAX_ROW_HEIGHT, Math.max(ATLAS_MIN_ROW_HEIGHT, size));
+  const atlasRows = useMemo(
+    () => (isLight && count ? packJustifiedRows(visibleItems, Math.max(200, workspaceWidth - 36), atlasRowHeight, 12) : []),
+    [isLight, count, visibleItems, workspaceWidth, atlasRowHeight],
+  );
+
+  // Continuous Cmd/Ctrl + wheel thumbnail zoom in light (Atlas) mode
+  useEffect(() => {
+    if (!isLight) return undefined;
+    const node = workspaceRef.current;
+    if (!node) return undefined;
+    const onWheel = (event) => {
+      if (!(event.metaKey || event.ctrlKey)) return;
+      event.preventDefault();
+      const delta = -event.deltaY;
+      if (!delta) return;
+      setThumbSize((current) => adjustedGridZoom(current || atlasRowHeight, delta));
+    };
+    node.addEventListener("wheel", onWheel, { passive: false });
+    return () => node.removeEventListener("wheel", onWheel);
+  }, [isLight, atlasRowHeight]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -918,29 +945,57 @@ export default function StudioView(p) {
             {!sheetGroups(promptItems).length && <p className="help-text">Zatím tu není žádný obrázek z uložené sady promptů.</p>}
           </div>
         ) : count ? (
-          <div className="results-grid" style={{ "--thumb-size": `${size}px` }} onClickCapture={isPrompt ? markCard : undefined} onKeyDownCapture={isPrompt ? markCardByKey : undefined} onDoubleClick={isPrompt ? openCard : undefined}>
-            {Array.from({ length: Math.min(visible, count) }, (_, index) => {
-              const item = items[index];
-              return (
-                <ImageCard
-                  key={item?.id || `pending-${index}`}
-                  item={item}
-                  modelName={modelNames.get(item?.model_id || item?.settings?.model_id)}
-                  index={index}
-                  generating={item ? false : p.isGenerating}
-                  progress={item ? 0 : p.progressValue}
-                  selected={selection.has(item?.id) || (isPrompt && Boolean(item) && item.id === peekId)}
-                  isLibrary={tab === "library"}
-                  selectMode={selecting}
-                  isSaved={savedIds.has(item?.id)}
-                  canSave={tab !== "library"}
-                  reorderable={tab === "library"}
-                  canDelete={true}
-                  actions={cardActions}
-                />
-              );
-            })}
-          </div>
+          isLight ? (
+            <div className="results-grid atlas-justified" style={{ "--thumb-size": `${atlasRowHeight}px` }} onClickCapture={isPrompt ? markCard : undefined} onKeyDownCapture={isPrompt ? markCardByKey : undefined} onDoubleClick={isPrompt ? openCard : undefined}>
+              {atlasRows.map((row) => (
+                <div className="atlas-row" key={`row-${row.start}`}>
+                  {row.cells.map(({ item, index, width, height }) => (
+                    <div key={item?.id || `pending-${index}`} style={{ width: `${width}px`, height: `${height}px`, flex: "none" }}>
+                      <ImageCard
+                        item={item}
+                        modelName={modelNames.get(item?.model_id || item?.settings?.model_id)}
+                        index={index}
+                        generating={item ? false : p.isGenerating}
+                        progress={item ? 0 : p.progressValue}
+                        selected={selection.has(item?.id) || (isPrompt && Boolean(item) && item.id === peekId)}
+                        isLibrary={tab === "library"}
+                        selectMode={selecting}
+                        isSaved={savedIds.has(item?.id)}
+                        canSave={tab !== "library"}
+                        reorderable={tab === "library"}
+                        canDelete={true}
+                        actions={cardActions}
+                      />
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="results-grid" style={{ "--thumb-size": `${size}px` }} onClickCapture={isPrompt ? markCard : undefined} onKeyDownCapture={isPrompt ? markCardByKey : undefined} onDoubleClick={isPrompt ? openCard : undefined}>
+              {Array.from({ length: Math.min(visible, count) }, (_, index) => {
+                const item = items[index];
+                return (
+                  <ImageCard
+                    key={item?.id || `pending-${index}`}
+                    item={item}
+                    modelName={modelNames.get(item?.model_id || item?.settings?.model_id)}
+                    index={index}
+                    generating={item ? false : p.isGenerating}
+                    progress={item ? 0 : p.progressValue}
+                    selected={selection.has(item?.id) || (isPrompt && Boolean(item) && item.id === peekId)}
+                    isLibrary={tab === "library"}
+                    selectMode={selecting}
+                    isSaved={savedIds.has(item?.id)}
+                    canSave={tab !== "library"}
+                    reorderable={tab === "library"}
+                    canDelete={true}
+                    actions={cardActions}
+                  />
+                );
+              })}
+            </div>
+          )
         ) : p.galleryLoading ? (
           <div className="results-grid skeleton-grid" aria-busy="true" aria-label="Načítám galerii">
             {Array.from({ length: 8 }, (_, index) => <div className="skeleton-card" key={index} />)}
@@ -972,6 +1027,28 @@ export default function StudioView(p) {
             </button>
           </div>
         )}
+        {count > 0 && !(isPrompt && sheetView) && (
+          <div className="atlas-float-pill" title="⌘ + kolečko myši pro plynulou změnu velikosti">
+            <Grid2X2 size={13} />
+            <input
+              type="range"
+              aria-label="Velikost miniatur"
+              min={ATLAS_MIN_ROW_HEIGHT}
+              max={ATLAS_MAX_ROW_HEIGHT}
+              step="1"
+              value={atlasRowHeight}
+              onChange={(event) => setThumbSize(Number(event.target.value))}
+            />
+            <span className="atlas-zoom-readout">{atlasRowHeight} px</span>
+            <button
+              type="button"
+              className={thumbSize ? "" : "active"}
+              onClick={() => setThumbSize(0)}
+            >
+              Auto
+            </button>
+          </div>
+        )}
       </main>
       <SettingsPanel p={p} isAtelier={isAtelier} isReimagine={isReimagine || isVari || isCollage || isPrompt} updateAtelier={updateAtelier} progressState={progressState}>
         {/* Vari keeps its models here; with the panel closed they fall back to the left one so they stay reachable. */}
@@ -994,6 +1071,9 @@ export default function StudioView(p) {
       {p.selectedImage && (
         <ImageViewer
           image={p.selectedImage}
+          isLight={isLight}
+          index={viewerIndex}
+          total={viewerPool.length}
           onClose={() => p.setSelectedImage(null)}
           onNavigate={navigate}
           hasPrev={viewerIndex > 0}

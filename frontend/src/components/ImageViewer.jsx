@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowDownToLine,
+  ArrowLeft,
   ChevronLeft,
   ChevronRight,
   Columns2,
   ImagePlus,
   Maximize2,
+  PanelRight,
   Printer,
   Repeat,
   X,
@@ -20,6 +22,9 @@ import { RetryImage } from "./RetryImage";
 
 export function ImageViewer({
   image,
+  isLight = false,
+  index = -1,
+  total = 0,
   onClose,
   onNavigate,
   hasPrev,
@@ -54,7 +59,11 @@ export function ImageViewer({
   const [mode, setMode] = useState("details"),
     [split, setSplit] = useState(50),
     [zoom, setZoom] = useState(1),
-    [pan, setPan] = useState({ x: 0, y: 0 });
+    [pan, setPan] = useState({ x: 0, y: 0 }),
+    [inspectorOpen, setInspectorOpen] = useState(true),
+    [isDragging, setIsDragging] = useState(false),
+    [isWheeling, setIsWheeling] = useState(false);
+  const wheelTimer = useRef(null);
   const stageRef = useRef(null),
     dialogRef = useRef(null),
     closeRef = useRef(null),
@@ -91,6 +100,21 @@ export function ImageViewer({
         return;
       if (event.key === "ArrowLeft" && hasPrev) onNavigate(-1);
       if (event.key === "ArrowRight" && hasNext) onNavigate(1);
+      if (isLight && event.key === "0") {
+        event.preventDefault();
+        setZoom(1);
+        setPan({ x: 0, y: 0 });
+      }
+      if (isLight && event.key.toLowerCase() === "i") {
+        event.preventDefault();
+        setInspectorOpen((v) => !v);
+      }
+      if (isLight && event.key.toLowerCase() === "c" && source) {
+        event.preventDefault();
+        setMode((m) => (m === "compare" ? "details" : "compare"));
+        setZoom(1);
+        setPan({ x: 0, y: 0 });
+      }
       if (event.key === "Tab") {
         const nodes = [
           ...dialogRef.current.querySelectorAll(
@@ -114,15 +138,39 @@ export function ImageViewer({
     const wheel = (event) => {
       event.preventDefault();
       if (mode === "compare") return;
+      const isTrackpad = Math.abs(event.deltaY) < 40 && event.deltaMode === 0;
+      const factor = isTrackpad
+        ? Math.pow(1.012, -event.deltaY)
+        : Math.pow(1.22, event.deltaY < 0 ? 1 : -1);
+      setIsWheeling(true);
+      clearTimeout(wheelTimer.current);
+      wheelTimer.current = setTimeout(() => setIsWheeling(false), 120);
       setZoom((current) => {
-        const next = Math.max(1, Math.min(5, current - event.deltaY * 0.003));
-        if (next <= 1) setPan({ x: 0, y: 0 });
+        const next = Math.max(1, Math.min(8, current * factor));
+        if (next <= 1.01) {
+          setPan({ x: 0, y: 0 });
+          return 1;
+        }
+        // Pointer-centered zoom (Atlas ZoomableImageView behavior)
+        if (isLight && stage) {
+          const rect = stage.getBoundingClientRect();
+          const cx = event.clientX - (rect.left + rect.width / 2);
+          const cy = event.clientY - (rect.top + rect.height / 2);
+          const ratio = next / current;
+          setPan((prev) => ({
+            x: cx - (cx - prev.x) * ratio,
+            y: cy - (cy - prev.y) * ratio,
+          }));
+        }
         return next;
       });
     };
     stage.addEventListener("wheel", wheel, { passive: false });
-    return () => stage.removeEventListener("wheel", wheel);
-  }, [mode]);
+    return () => {
+      stage.removeEventListener("wheel", wheel);
+      clearTimeout(wheelTimer.current);
+    };
+  }, [mode, isLight]);
   const changeZoom = (value) => {
     setZoom(Math.max(1, Math.min(8, value)));
     if (value <= 1) setPan({ x: 0, y: 0 });
@@ -140,6 +188,22 @@ export function ImageViewer({
         ref={stageRef}
         onClick={(event) => event.target === event.currentTarget && onClose()}
       >
+        <div className="viewer-top-pill">
+          <button type="button" onClick={onClose} title="Zpět do mřížky (Esc)">
+            <ArrowLeft size={14} />
+            <span>Zpět</span>
+          </button>
+          {index >= 0 && total > 0 && (
+            <>
+              <span className="viewer-pill-sep" />
+              <span>{index + 1} / {total}</span>
+            </>
+          )}
+          <span className="viewer-pill-sep" />
+          <span className="viewer-pill-title">
+            {image.source_name || settings.source_name || image.filename || "Výsledek"}
+          </span>
+        </div>
         <div className="viewer-toolbar">
           <IconButton
             label="Zmenšit"
@@ -148,6 +212,17 @@ export function ImageViewer({
           >
             <ZoomOut />
           </IconButton>
+          <input
+            type="range"
+            className="viewer-zoom-slider"
+            aria-label="Přiblížení obrázku"
+            min="100"
+            max="800"
+            step="5"
+            disabled={mode === "compare"}
+            value={Math.round(zoom * 100)}
+            onChange={(event) => changeZoom(Number(event.target.value) / 100)}
+          />
           <button onClick={() => changeZoom(1)}>
             {Math.round(zoom * 100)} %
           </button>
@@ -164,6 +239,15 @@ export function ImageViewer({
           >
             <Maximize2 />
           </IconButton>
+          <button
+            type="button"
+            className={`viewer-inspector-toggle ${inspectorOpen ? "active" : ""}`}
+            aria-label={inspectorOpen ? "Skrýt inspektor" : "Zobrazit inspektor"}
+            title={inspectorOpen ? "Skrýt inspektor (I)" : "Zobrazit inspektor (I)"}
+            onClick={() => setInspectorOpen((v) => !v)}
+          >
+            <PanelRight size={14} />
+          </button>
         </div>
         {hasPrev && (
           <button
@@ -184,12 +268,17 @@ export function ImageViewer({
           </button>
         )}
         <div
-          className={`viewer-picture ${mode === "compare" && source ? "compare-picture" : ""}`}
+          className={`viewer-picture ${mode === "compare" && source ? "compare-picture" : ""} ${isDragging ? "is-dragging" : ""} ${isWheeling ? "is-wheeling" : ""} ${zoom >= 2 ? "is-pixelated" : ""}`}
           style={{
             transform: `translate(${zoom > 1 ? pan.x : 0}px, ${zoom > 1 ? pan.y : 0}px) scale(${mode === "compare" ? 1 : zoom})`,
             cursor:
-              mode === "compare" ? "default" : zoom > 1 ? "grab" : "zoom-out",
+              mode === "compare" ? "default" : zoom > 1 ? (isDragging ? "grabbing" : "grab") : "zoom-out",
             touchAction: "none",
+          }}
+          onDoubleClick={() => {
+            if (!isLight || mode === "compare") return;
+            if (zoom < 1.5) changeZoom(2);
+            else changeZoom(1);
           }}
           onClick={() => { if (mode !== "compare" && zoom <= 1 && !moved.current) onClose(); }}
           onPointerDown={(event) => {
@@ -208,6 +297,7 @@ export function ImageViewer({
               x: event.clientX - pan.x,
               y: event.clientY - pan.y,
             };
+            setIsDragging(true);
             event.currentTarget.setPointerCapture(event.pointerId);
           }}
           onPointerMove={(event) => {
@@ -229,6 +319,7 @@ export function ImageViewer({
             if (pointers.current.size < 2) pinch.current = null;
             clickStart.current = null;
             drag.current = null;
+            setIsDragging(false);
           }}
           onPointerCancel={(event) => {
             pointers.current.delete(event.pointerId);
@@ -236,6 +327,7 @@ export function ImageViewer({
             clickStart.current = null;
             moved.current = true;
             drag.current = null;
+            setIsDragging(false);
           }}
         >
           <RetryImage src={src} alt="Zvětšený výsledek" draggable={false} />
@@ -276,7 +368,7 @@ export function ImageViewer({
             : "Kliknutí: zavřít · kolečko / dva prsty: zoom · tažení: posun · ← → obrázky"}
         </p>
       </div>
-      <aside className="viewer-details">
+      <aside className={`viewer-details ${isLight && !inspectorOpen ? "collapsed" : ""}`}>
         <header>
           <div className="viewer-tabs">
             <button
