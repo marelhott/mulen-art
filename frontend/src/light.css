@@ -136,11 +136,15 @@
   }
 
   .control-label {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 500;
-    letter-spacing: 0.35px;
+    letter-spacing: 0.3px;
     color: var(--color-v3-text-var);
     text-transform: none;
+  }
+
+  .control-block {
+    gap: 6px;
   }
 
   .help-text,
@@ -183,8 +187,8 @@
   }
 
   .brand-mono-svg {
-    width: 24px;
-    height: 21px;
+    width: 21px;
+    height: 18px;
     display: block;
     fill: var(--accent);
     flex-shrink: 0;
@@ -252,15 +256,15 @@
   }
 
   .theme-toggle {
-    height: 30px;
-    padding: 0 12px;
+    height: 26px;
+    padding: 0 10px;
     border: 0;
     border-radius: 9999px;
     background: var(--color-v3-surface-container);
     color: var(--color-v3-text);
     box-shadow: var(--shadow-input);
     letter-spacing: 0;
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 500;
     transition: background-color 0.14s ease, box-shadow 0.14s ease;
   }
@@ -288,13 +292,21 @@
     color: #ffffff;
     border: 1px solid var(--accent);
     border-radius: 9999px;
-    min-height: 36px;
-    font-size: 13.5px;
+    min-height: 32px;
+    height: 32px;
+    padding: 0 14px;
+    gap: 7px;
+    font-size: 12.5px;
     font-weight: 500;
     letter-spacing: 0;
     text-transform: none;
     box-shadow: none;
     transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
+  }
+
+  .primary-button svg {
+    width: 14px;
+    height: 14px;
   }
 
   .primary-button:hover:not(:disabled) {
@@ -324,17 +336,23 @@
   .library-launch {
     border: 0;
     border-radius: 9999px;
+    min-height: 26px;
+    height: 26px;
+    padding: 0 10px;
     background: var(--color-v3-surface-container);
     color: var(--color-v3-text);
     box-shadow: var(--shadow-input);
     letter-spacing: 0;
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 500;
     text-transform: none;
     transition: background-color 0.14s ease, box-shadow 0.14s ease;
   }
 
   .library-launch {
+    height: auto;
+    min-height: 36px;
+    padding: 8px 12px;
     border-radius: 12px;
     box-shadow: var(--shadow);
   }
@@ -373,11 +391,14 @@
   .segmented button {
     border: 0;
     border-radius: 9999px;
-    min-height: 26px;
+    min-height: 22px;
+    height: 22px;
+    padding: 0 8px;
+    line-height: 22px;
     color: var(--color-v3-text-var);
     background: transparent;
     letter-spacing: 0;
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 500;
     box-shadow: none;
     text-transform: none;
@@ -437,8 +458,16 @@
     color: var(--color-v3-text);
     border: 0;
     box-shadow: var(--shadow-input);
-    border-radius: 12px;
-    font-size: 13px;
+    border-radius: 10px;
+    font-size: 12.5px;
+  }
+
+  select,
+  input[type="text"],
+  input[type="search"],
+  input[type="number"] {
+    min-height: 30px;
+    padding: 4px 10px;
   }
 
   textarea:focus,
@@ -571,8 +600,8 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 34px;
-    padding: 0 44px 0 0;
+    min-height: 30px;
+    padding: 0 38px 0 0;
     border: 0;
     border-bottom: 1px solid var(--color-v3-outline-var);
     border-radius: 0;
@@ -585,7 +614,7 @@
   }
 
   .nano-model b {
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 400;
     letter-spacing: 0;
     color: var(--color-v3-text);
@@ -593,10 +622,11 @@
 
   .nano-model small {
     margin-left: auto;
+    font-size: 11px;
     color: var(--color-v3-text-var);
   }
 
-  /* Exact AI Studio mat-slide-toggle (34x20 track, 15x15 handle) */
+  /* Subtle AI Studio slide-toggle (30x17 track, 13x13 handle) */
   .nano-model::before,
   .nano-model::after {
     content: "";
@@ -607,8 +637,8 @@
 
   .nano-model::before {
     right: 0;
-    width: 34px;
-    height: 20px;
+    width: 30px;
+    height: 17px;
     border-radius: 9999px;
     background: #f3f3f3;
     border: 1px solid rgba(28, 28, 28, 0.17);
@@ -616,11 +646,11 @@
   }
 
   .nano-model::after {
-    right: 16.5px;
-    width: 15px;
-    height: 15px;
+    right: 15px;
+    width: 13px;
+    height: 13px;
     border-radius: 9999px;
-    background: rgba(28, 28, 28, 0.68);
+    background: rgba(28, 28, 28, 0.62);
     transition: right 0.16s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s ease;
   }
 
@@ -630,7 +660,7 @@
   }
 
   .nano-model[aria-pressed="true"]::after {
-    right: 2.5px;
+    right: 2px;
     background: #fcfcfc;
   }
 
@@ -715,8 +745,8 @@
   }
 
   .atlas-top-actions .toolbar-button {
-    height: 30px;
-    padding: 0 11px;
+    height: 26px;
+    padding: 0 10px;
   }
 
   .workspace-toolbar h1 {
@@ -861,15 +891,15 @@
   .atlas-float-pill {
     display: inline-flex;
     align-items: center;
-    gap: 9px;
+    gap: 8px;
     position: sticky;
     float: right;
-    bottom: 16px;
+    bottom: 14px;
     right: 4px;
     z-index: 15;
-    height: 34px;
-    padding: 0 12px;
-    margin-top: -42px;
+    height: 30px;
+    padding: 0 10px;
+    margin-top: -38px;
     border-radius: 9999px;
     background: rgba(255, 255, 255, 0.88);
     backdrop-filter: blur(14px);
@@ -924,8 +954,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 26px;
-    height: 26px;
+    width: 22px;
+    height: 22px;
     border-radius: 9999px;
     color: var(--color-v3-text-var);
   }
@@ -1334,9 +1364,12 @@
   .viewer-tabs button {
     border: 0;
     border-radius: 9999px;
-    min-height: 26px;
+    min-height: 22px;
+    height: 22px;
+    padding: 0 10px;
+    line-height: 22px;
     letter-spacing: 0;
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 500;
     text-transform: none;
     color: var(--color-v3-text-var);
@@ -1487,7 +1520,8 @@
     }
 
     .left-panel .generate {
-      min-height: 36px;
+      min-height: 32px;
+      height: 32px;
       flex: none;
       margin: 0;
     }
