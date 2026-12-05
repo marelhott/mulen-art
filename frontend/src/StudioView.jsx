@@ -588,7 +588,7 @@ export default function StudioView(p) {
           title="Přepnout na Mulen Nano"
           aria-label="Přepnout na Mulen Nano"
           onClick={() => {
-            try { window.localStorage.setItem("mulen-active-app", "nano"); } catch {}
+            try { window.localStorage.setItem("mulen-active-app", "nano"); } catch { /* ignore storage errors */ }
             window.location.href = "/nano/";
           }}
         >
