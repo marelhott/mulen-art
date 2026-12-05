@@ -11,10 +11,7 @@ export function ReimagineControls({value: r, update, inputCount, generating, onG
   const presetList = REIMAGINE_PRESETS[r.mode] || REIMAGINE_PRESETS.unclip;
   const total = inputCount * (presets ? presetList.length : Number(r.count || 0));
   const mode = REIMAGINE_MODES.find(item => item.id === r.mode) || REIMAGINE_MODES[0];
-  return <>
-    <button className="primary-button generate" disabled={!inputCount} onClick={onGenerate}>
-      <Shuffle size={16} /><span className="cta-text">{generating ? "PŘIDAT DO FRONTY" : metamorph ? "VYTVOŘIT METAMORFÓZY" : "VYTVOŘIT VARIANTY"}</span>
-    </button>
+  const modeBlock = (
     <div className="control-block">
       <Label>REŽIM</Label>
       <div className="segmented" role="group" aria-label="Režim unCLIP">
@@ -22,6 +19,12 @@ export function ReimagineControls({value: r, update, inputCount, generating, onG
       </div>
       <span className="help-text">{mode.description}</span>
     </div>
+  );
+  return <>
+    <button className="primary-button generate" disabled={!inputCount} onClick={onGenerate}>
+      <Shuffle size={16} /><span className="cta-text">{generating ? "PŘIDAT DO FRONTY" : metamorph ? "VYTVOŘIT METAMORFÓZY" : "VYTVOŘIT VARIANTY"}</span>
+    </button>
+    {!isLight && modeBlock}
     {inputBlock}
     {!presets && (isLight ? (
       <div className="control-block">
@@ -36,6 +39,7 @@ export function ReimagineControls({value: r, update, inputCount, generating, onG
       <Range label="POČET VARIANT NA OBRÁZEK" min={1} max={16} step={1} value={r.count} onChange={count => update({count})}
         hint={inputCount ? `${inputCount} × ${r.count} = ${total} výstupů` : "Přidej obrázek, ze kterého se varianty odvodí."} />
     ))}
+    {isLight && modeBlock}
     <label className="variants-toggle realsr-toggle">
       <input type="checkbox" checked={presets} onChange={event => update({usePresets: event.target.checked})} />
       <span><b>Sada přednastavení</b><small>Každý obrázek vznikne najednou ve {presetList.length} verzích s jiným nastavením. Vypnuto = vlastní nastavení níže.</small></span>
