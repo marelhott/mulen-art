@@ -574,7 +574,10 @@ export default function StudioView(p) {
       <nav className="icon-rail" aria-label="Navigace studia">
         <a href="#" className="brand-symbol" aria-label="Mulen Art">
           {isLight ? (
-            <span className="brand-mono-mark" aria-hidden="true">M</span>
+            <svg className="brand-mono-svg" viewBox="216 235 506 438" aria-hidden="true">
+              <path d="M222 241H260L469 443L678 241H716V667H671V304L469 498L266 304V667H222Z" />
+              <path d="M303 381L469 540L628 381L651 411L475 582H463L286 411Z" />
+            </svg>
           ) : (
             <img src="/favicon.svg?v=3" width="34" height="34" alt="" />
           )}
