@@ -1,0 +1,1694 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mulen Art — AI Studio design vzor (Variace)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,300..500,0..1,0&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       Exact design tokens extracted from https://aistudio.google.com/prompts/new_chat
+       (body.light-theme, --color-v3-* variables & computed Angular Material styles)
+       ========================================================================== */
+    :root {
+      --color-v3-surface: #fcfcfc;
+      --color-v3-surface-container: #ffffff;
+      --color-v3-surface-container-high: #f7f7f7;
+      --color-v3-surface-container-highest: #f3f3f3;
+      --color-v3-nav-bg: #f5f5f5;
+      --color-v3-nav-active: rgba(28, 28, 28, 0.08);
+      --color-v3-nav-hover: rgba(28, 28, 28, 0.045);
+      --color-v3-orchestrator-bubble: #f0f0f0;
+
+      --color-v3-text: #1c1c1c;
+      --color-v3-text-var: rgba(28, 28, 28, 0.68);
+      --color-v3-text-disable: rgba(28, 28, 28, 0.56);
+
+      --color-v3-outline: rgba(28, 28, 28, 0.17);
+      --color-v3-outline-var: rgba(28, 28, 28, 0.06);
+
+      --shadow-card: 0 0 0 0.5px rgba(28, 28, 28, 0.08), 0 2px 8px 0 rgba(0, 0, 0, 0.03);
+      --shadow-card-hover: 0 0 0 0.5px rgba(28, 28, 28, 0.14), 0 4px 12px 0 rgba(0, 0, 0, 0.05);
+      --shadow-input: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 0 0 0.5px rgba(28, 28, 28, 0.08);
+      --shadow-composer: 0 0 0 0.5px rgba(28, 28, 28, 0.08), 0 10px 26px -8px rgba(28, 28, 28, 0.067), 0 2px 6px -1px rgba(28, 28, 28, 0.035);
+
+      --nav-width: 220px;
+      --nav-collapsed-width: 56px;
+      --right-width: 300px;
+      --topbar-height: 52px;
+
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-pill: 9999px;
+      --ease-std: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--color-v3-surface);
+      color: var(--color-v3-text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 14px;
+      line-height: 20px;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    .ms-icon {
+      font-family: "Material Symbols Outlined";
+      font-weight: 350;
+      font-style: normal;
+      font-size: 18px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      flex-shrink: 0;
+      font-variation-settings: "FILL" 0, "wght" 350, "GRAD" 0, "opsz" 20;
+    }
+
+    .ms-icon.sm { font-size: 16px; }
+    .ms-icon.lg { font-size: 20px; }
+
+    /* ==========================================================================
+       3-Column App Shell (exact AI Studio structure)
+       ========================================================================== */
+    .app-shell {
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+      background: var(--color-v3-surface);
+    }
+
+    /* ---------- Left Sidebar (v3-left-nav: 220px, #f5f5f5, 1px hairline) ---------- */
+    .left-nav {
+      width: var(--nav-width);
+      flex-shrink: 0;
+      background: var(--color-v3-nav-bg);
+      border-right: 1px solid var(--color-v3-outline-var);
+      display: flex;
+      flex-direction: column;
+      padding: 0 8px;
+      transition: width 0.2s var(--ease-std);
+      user-select: none;
+      overflow: hidden;
+    }
+
+    .left-nav.collapsed {
+      width: var(--nav-collapsed-width);
+      padding: 0 8px;
+    }
+
+    .nav-brand {
+      height: var(--topbar-height);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 6px 0 8px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      color: var(--color-v3-text);
+    }
+
+    .brand-title strong {
+      font-weight: 600;
+    }
+
+    .brand-title span {
+      font-weight: 400;
+      color: var(--color-v3-text-var);
+    }
+
+    .left-nav.collapsed .brand-title {
+      display: none;
+    }
+
+    .left-nav.collapsed .nav-brand {
+      justify-content: center;
+      padding: 0;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--color-v3-text-var);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--color-v3-nav-hover);
+      color: var(--color-v3-text);
+    }
+
+    .nav-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-top: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .nav-section {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-section-header {
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 18px;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: var(--color-v3-text-var);
+      white-space: nowrap;
+    }
+
+    .left-nav.collapsed .nav-section-header {
+      display: none;
+    }
+
+    .left-nav.collapsed .nav-section {
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--color-v3-outline-var);
+    }
+
+    .left-nav.collapsed .nav-section:last-child {
+      border-bottom: none;
+    }
+
+    .nav-item {
+      height: 32px;
+      padding: 0 8px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--color-v3-text-var);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 400;
+      line-height: 21px;
+      letter-spacing: -0.084px;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease;
+      position: relative;
+    }
+
+    .nav-item:hover {
+      background: var(--color-v3-nav-hover);
+      color: var(--color-v3-text);
+    }
+
+    .nav-item.active {
+      background: var(--color-v3-nav-active);
+      color: var(--color-v3-text);
+      font-weight: 500;
+    }
+
+    .nav-item .nav-chevron {
+      margin-left: auto;
+      font-size: 16px;
+      color: var(--color-v3-text-disable);
+    }
+
+    .left-nav.collapsed .nav-item {
+      justify-content: center;
+      padding: 0;
+      width: 36px;
+      height: 36px;
+      margin: 0 auto;
+    }
+
+    .left-nav.collapsed .nav-label,
+    .left-nav.collapsed .nav-chevron {
+      display: none;
+    }
+
+    /* Bottom area of left nav (promo/status pill + 4 utility icons) */
+    .nav-footer {
+      padding: 8px 0 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .status-pill {
+      height: 40px;
+      border-radius: var(--radius-pill);
+      background: var(--color-v3-surface-container);
+      border: 1px solid transparent;
+      background-image:
+        linear-gradient(#ffffff, #ffffff),
+        linear-gradient(95deg, rgba(66,133,244,0.35), rgba(52,168,83,0.3), rgba(251,188,5,0.35), rgba(234,67,53,0.3));
+      background-origin: border-box;
+      background-clip: padding-box, border-box;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--color-v3-text);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .status-pill:hover {
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.07);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #188038;
+      flex-shrink: 0;
+    }
+
+    .left-nav.collapsed .status-pill {
+      display: none;
+    }
+
+    .nav-utility-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 2px 4px;
+    }
+
+    .left-nav.collapsed .nav-utility-row {
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* ---------- Center Column (Topbar + Main Workspace + Prompt Composer) ---------- */
+    .center-col {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--color-v3-surface);
+    }
+
+    .top-bar {
+      height: var(--topbar-height);
+      flex-shrink: 0;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--color-v3-outline-var);
+      background: var(--color-v3-surface-container);
+    }
+
+    .top-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .page-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--color-v3-text);
+      padding: 4px 8px;
+      margin-left: -8px;
+      border-radius: 8px;
+      cursor: text;
+      white-space: nowrap;
+    }
+
+    .page-title:hover {
+      background: var(--color-v3-nav-hover);
+    }
+
+    .badge-subtle {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--color-v3-text-var);
+      background: var(--color-v3-surface-container-highest);
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+    }
+
+    .top-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-ghost {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--color-v3-text);
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-ghost:hover {
+      background: var(--color-v3-nav-hover);
+    }
+
+    .btn-outline {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--color-v3-outline);
+      background: var(--color-v3-surface-container);
+      box-shadow: var(--shadow-input);
+      color: var(--color-v3-text);
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-outline:hover {
+      background: var(--color-v3-surface-container-high);
+    }
+
+    /* Center Scrollable Canvas */
+    .workspace-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 28px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .workspace-inner {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Source strip (vstupní obraz) */
+    .source-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 10px 14px;
+      background: var(--color-v3-surface-container);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-card);
+    }
+
+    .source-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .source-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1px solid var(--color-v3-outline-var);
+      background: var(--color-v3-surface-container-high);
+    }
+
+    .source-thumb canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .source-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .source-title {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--color-v3-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .source-sub {
+      font-size: 12px;
+      color: var(--color-v3-text-var);
+    }
+
+    .source-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Gallery Header */
+    .gallery-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .gallery-meta {
+      font-size: 12px;
+      color: var(--color-v3-text-var);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .zoom-group {
+      display: inline-flex;
+      align-items: center;
+      background: var(--color-v3-surface-container);
+      border-radius: 10px;
+      box-shadow: var(--shadow-input);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .zoom-group button {
+      width: 26px;
+      height: 26px;
+      border: none;
+      background: transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--color-v3-text-var);
+    }
+
+    .zoom-group button:hover {
+      background: var(--color-v3-nav-hover);
+      color: var(--color-v3-text);
+    }
+
+    /* Gallery Grid */
+    .art-grid {
+      display: grid;
+      grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .art-card {
+      background: var(--color-v3-surface-container);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.18s var(--ease-std), box-shadow 0.18s var(--ease-std);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .art-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-card-hover);
+    }
+
+    .art-card.selected {
+      box-shadow: 0 0 0 2px var(--color-v3-text), 0 6px 18px rgba(0, 0, 0, 0.08);
+    }
+
+    .art-canvas-wrap {
+      aspect-ratio: 4 / 3;
+      width: 100%;
+      background: var(--color-v3-surface-container-high);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .art-canvas-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      transition: transform 0.25s var(--ease-std);
+    }
+
+    .art-card:hover .art-canvas-wrap canvas {
+      transform: scale(1.02);
+    }
+
+    .art-card-footer {
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-top: 1px solid var(--color-v3-outline-var);
+    }
+
+    .art-card-title {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--color-v3-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .art-card-meta {
+      font-size: 11.5px;
+      color: var(--color-v3-text-var);
+      white-space: nowrap;
+    }
+
+    /* Bottom Prompt Composer (exact AI Studio Playground style) */
+    .composer-dock {
+      flex-shrink: 0;
+      padding: 12px 28px 20px;
+      background: linear-gradient(to top, var(--color-v3-surface) 82%, rgba(252, 252, 252, 0));
+    }
+
+    .composer-box {
+      max-width: 960px;
+      margin: 0 auto;
+      background: var(--color-v3-surface-container);
+      border-radius: 16px;
+      box-shadow: var(--shadow-composer);
+      padding: 12px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: box-shadow 0.15s ease;
+    }
+
+    .composer-box:focus-within {
+      box-shadow: 0 0 0 1px rgba(28, 28, 28, 0.24), 0 10px 26px -8px rgba(28, 28, 28, 0.08), 0 2px 6px -1px rgba(28, 28, 28, 0.04);
+    }
+
+    .composer-textarea {
+      width: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      font-size: 14px;
+      line-height: 21px;
+      color: var(--color-v3-text);
+      min-height: 24px;
+      max-height: 120px;
+    }
+
+    .composer-textarea::placeholder {
+      color: var(--color-v3-text-disable);
+    }
+
+    .composer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .composer-tools {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chip-btn {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--color-v3-outline-var);
+      background: var(--color-v3-surface-container-high);
+      color: var(--color-v3-text-var);
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .chip-btn:hover {
+      background: var(--color-v3-nav-active);
+      color: var(--color-v3-text);
+    }
+
+    .chip-btn.active {
+      background: var(--color-v3-text);
+      color: #ffffff;
+      border-color: var(--color-v3-text);
+    }
+
+    .run-btn {
+      height: 32px;
+      padding: 0 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--color-v3-text);
+      background: var(--color-v3-text);
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+
+    .run-btn:hover {
+      opacity: 0.88;
+    }
+
+    .run-btn:active {
+      transform: scale(0.98);
+    }
+
+    .run-kbd {
+      font-size: 11px;
+      opacity: 0.72;
+      font-weight: 400;
+      letter-spacing: 0.02em;
+    }
+
+    /* ---------- Right Panel (ms-run-settings: 300px, exact AI Studio style) ---------- */
+    .right-panel {
+      width: var(--right-width);
+      flex-shrink: 0;
+      background: var(--color-v3-surface);
+      border-left: 1px solid var(--color-v3-outline-var);
+      display: flex;
+      flex-direction: column;
+      transition: width 0.2s var(--ease-std), opacity 0.15s ease;
+      overflow: hidden;
+    }
+
+    .right-panel.hidden {
+      width: 0;
+      border-left: none;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .right-header {
+      height: var(--topbar-height);
+      padding: 0 12px 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .right-header h2 {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 18px;
+      color: var(--color-v3-text);
+    }
+
+    .right-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .right-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* White Elevated Settings Cards (model-selector-card & system-instructions-card) */
+    .settings-card {
+      width: 100%;
+      text-align: left;
+      background: var(--color-v3-surface-container);
+      border: none;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-card);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      cursor: pointer;
+      transition: box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    .settings-card:hover {
+      box-shadow: var(--shadow-card-hover);
+    }
+
+    .settings-card-title {
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 21px;
+      color: var(--color-v3-text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .settings-card-sub {
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 18px;
+      color: var(--color-v3-text-var);
+    }
+
+    .settings-divider {
+      height: 1px;
+      background: var(--color-v3-outline-var);
+      margin: 6px 0;
+      flex-shrink: 0;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 400;
+      line-height: 18px;
+      color: var(--color-v3-text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .field-label .val-hint {
+      font-size: 12px;
+      color: var(--color-v3-text-var);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Select (exact mat-mdc-text-field-wrapper look) */
+    .select-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .v3-select {
+      width: 100%;
+      height: 36px;
+      padding: 0 32px 0 12px;
+      border-radius: var(--radius-md);
+      border: none;
+      background: var(--color-v3-surface-container);
+      box-shadow: var(--shadow-input);
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--color-v3-text);
+      appearance: none;
+      cursor: pointer;
+      outline: none;
+      transition: box-shadow 0.15s ease;
+    }
+
+    .v3-select:hover, .v3-select:focus {
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(28, 28, 28, 0.22);
+    }
+
+    .select-wrap .ms-icon {
+      position: absolute;
+      right: 10px;
+      pointer-events: none;
+      color: var(--color-v3-text-var);
+    }
+
+    /* Segmented selector (1-5 count) in AI Studio surface tones */
+    .seg-control {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      background: var(--color-v3-surface-container-highest);
+      border-radius: 10px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      height: 28px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--color-v3-text-var);
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .seg-btn:hover {
+      color: var(--color-v3-text);
+    }
+
+    .seg-btn.active {
+      background: var(--color-v3-text);
+      color: #ffffff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+    }
+
+    /* Collapsible Group ("Tools", "Advanced settings") */
+    .collapse-header {
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 4px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 18px;
+      color: var(--color-v3-text-var);
+    }
+
+    .collapse-header:hover {
+      color: var(--color-v3-text);
+    }
+
+    .collapse-header .ms-icon {
+      transition: transform 0.18s var(--ease-std);
+    }
+
+    .collapse-section.closed .collapse-header .ms-icon {
+      transform: rotate(180deg);
+    }
+
+    .collapse-body {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-top: 6px;
+    }
+
+    .collapse-section.closed .collapse-body {
+      display: none;
+    }
+
+    /* Toggle Row + Exact Angular Material v3 Switch (34x20 track, 15x15 handle) */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .toggle-info {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .toggle-title {
+      font-size: 13.5px;
+      font-weight: 400;
+      line-height: 20px;
+      color: var(--color-v3-text);
+    }
+
+    .toggle-sub {
+      font-size: 11.5px;
+      color: var(--color-v3-text-var);
+    }
+
+    .toggle-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .inline-edit-link {
+      border: none;
+      background: transparent;
+      padding: 0;
+      font-size: 12.5px;
+      color: var(--color-v3-text-var);
+      cursor: pointer;
+    }
+
+    .inline-edit-link:hover {
+      color: var(--color-v3-text);
+      text-decoration: underline;
+    }
+
+    /* Exact AI Studio mat-slide-toggle */
+    .v3-switch {
+      position: relative;
+      display: inline-flex;
+      width: 34px;
+      height: 20px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .v3-switch input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .v3-switch-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: #f3f3f3;
+      border: 1px solid rgba(28, 28, 28, 0.17);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .v3-switch-thumb {
+      position: absolute;
+      top: 50%;
+      left: 2.5px;
+      width: 15px;
+      height: 15px;
+      border-radius: 9999px;
+      background: rgba(28, 28, 28, 0.68);
+      transform: translateY(-50%);
+      transition: transform 0.16s var(--ease-std), background 0.15s ease;
+    }
+
+    .v3-switch input:checked + .v3-switch-track {
+      background: #1c1c1c;
+      border-color: #1c1c1c;
+    }
+
+    .v3-switch input:checked ~ .v3-switch-thumb {
+      background: #fcfcfc;
+      transform: translate(14px, -50%);
+    }
+
+    /* Range slider in monochrome AI Studio style */
+    .v3-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--color-v3-outline);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .v3-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--color-v3-text);
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Toast feedback */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #1c1c1c;
+      color: #fcfcfc;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Scrollbar subtle */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(28, 28, 28, 0.12); border-radius: 99px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+
+    @media (max-width: 960px) {
+      .right-panel { position: fixed; right: 0; top: 0; bottom: 0; z-index: 40; box-shadow: -8px 0 24px rgba(0,0,0,0.08); }
+      .art-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== LEFT SIDEBAR ==================== -->
+    <aside class="left-nav" id="leftNav" aria-label="Hlavní navigace">
+      <div class="nav-brand">
+        <div class="brand-title">
+          <strong>Mulen</strong><span>Art Studio</span>
+        </div>
+        <button class="icon-btn" id="toggleNavBtn" title="Sbalit / rozbalit panel">
+          <span class="ms-icon">menu_open</span>
+        </button>
+      </div>
+
+      <div class="nav-scroll">
+        <div class="nav-section">
+          <div class="nav-section-header">Tvorba</div>
+          <button class="nav-item active" data-tab="Variace">
+            <span class="ms-icon">auto_awesome</span>
+            <span class="nav-label">Variace</span>
+          </button>
+          <button class="nav-item" data-tab="Historie">
+            <span class="ms-icon">history</span>
+            <span class="nav-label">Historie</span>
+          </button>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-header">Skládání</div>
+          <button class="nav-item" data-tab="Ateliér">
+            <span class="ms-icon">add</span>
+            <span class="nav-label">Ateliér</span>
+          </button>
+          <button class="nav-item" data-tab="Koláž">
+            <span class="ms-icon">grid_view</span>
+            <span class="nav-label">Koláž</span>
+          </button>
+          <button class="nav-item" data-tab="Reduce">
+            <span class="ms-icon">crop</span>
+            <span class="nav-label">Reduce</span>
+          </button>
+          <button class="nav-item" data-tab="Plátno">
+            <span class="ms-icon">brush</span>
+            <span class="nav-label">Plátno</span>
+          </button>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-header">Sbírka</div>
+          <button class="nav-item" data-tab="Knihovna">
+            <span class="ms-icon">photo_library</span>
+            <span class="nav-label">Knihovna</span>
+            <span class="ms-icon nav-chevron">chevron_right</span>
+          </button>
+          <button class="nav-item" data-tab="Modely">
+            <span class="ms-icon">tune</span>
+            <span class="nav-label">Modely a GPU</span>
+            <span class="ms-icon nav-chevron">chevron_right</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="nav-footer">
+        <button class="status-pill" id="gpuPill">
+          <span class="status-dot"></span>
+          <span>Modal GPU připraven</span>
+        </button>
+        <div class="nav-utility-row">
+          <button class="icon-btn" title="Oznámení"><span class="ms-icon">notifications</span></button>
+          <button class="icon-btn" title="Nastavení"><span class="ms-icon">settings</span></button>
+          <button class="icon-btn" title="Hledat"><span class="ms-icon">search</span></button>
+          <button class="icon-btn" title="API klíče"><span class="ms-icon">key</span></button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== CENTER WORKSPACE ==================== -->
+    <main class="center-col">
+      <header class="top-bar">
+        <div class="top-bar-left">
+          <span class="page-title" id="pageTitle" contenteditable="true" spellcheck="false">Variace — Krajina v mlze</span>
+          <span class="badge-subtle">Ukázka AI Studio</span>
+        </div>
+        <div class="top-bar-right">
+          <button class="btn-ghost" id="compareBtn">
+            <span class="ms-icon sm">compare</span>
+            <span>Porovnat</span>
+          </button>
+          <button class="btn-outline" id="exportBtn">
+            <span class="ms-icon sm">download</span>
+            <span>Export 2×</span>
+          </button>
+          <button class="icon-btn" id="toggleRightBtn" title="Nastavení běhu">
+            <span class="ms-icon">dock_to_left</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="workspace-scroll">
+        <div class="workspace-inner">
+          <!-- Reference Input Strip -->
+          <section class="source-strip">
+            <div class="source-left">
+              <div class="source-thumb">
+                <canvas id="sourceCanvas" width="120" height="120"></canvas>
+              </div>
+              <div class="source-meta">
+                <div class="source-title">Vstupní studie #14 — Světlo nad útesem</div>
+                <div class="source-sub">1536 × 1152 px · Z knihovny Fotky · Vzdálenost 0.45</div>
+              </div>
+            </div>
+            <div class="source-actions">
+              <button class="btn-ghost" id="pickPhotosBtn">
+                <span class="ms-icon sm">photo_library</span>
+                <span>Z Fotek</span>
+              </button>
+              <button class="btn-outline" id="pickFileBtn">
+                <span class="ms-icon sm">upload</span>
+                <span>Ze souborů</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Gallery Header -->
+          <div class="gallery-bar">
+            <div class="gallery-meta">
+              <strong style="color: var(--color-v3-text); font-weight: 500;" id="resultCount">6 variant</strong>
+              <span>·</span>
+              <span id="activeModelSummary">FLUX 3.1 Image</span>
+            </div>
+            <div class="zoom-group" aria-label="Velikost náhledů">
+              <button id="zoomOutBtn" title="Menší karty"><span class="ms-icon sm">remove</span></button>
+              <button id="zoomInBtn" title="Větší karty"><span class="ms-icon sm">add</span></button>
+            </div>
+          </div>
+
+          <!-- Artwork Grid -->
+          <section class="art-grid" id="artGrid" style="--cols: 3;"></section>
+        </div>
+      </div>
+
+      <!-- Bottom AI Studio Prompt Composer -->
+      <div class="composer-dock">
+        <div class="composer-box">
+          <textarea
+            class="composer-textarea"
+            id="promptInput"
+            rows="2"
+            placeholder="Popiš posun světla, barevnosti nebo kompozice… (⌘↵ pro vygenerování)"
+          >Olejomalba na hrubém plátně, chladné ranní světlo přes mlhu, tlumená okrová a břidlicová modř, jemné stopy špachtle</textarea>
+          <div class="composer-bar">
+            <div class="composer-tools">
+              <button class="icon-btn" title="Přidat referenční obrázek" id="addRefBtn">
+                <span class="ms-icon">add_circle</span>
+              </button>
+              <button class="chip-btn active" data-chip="Zachovat kompozici">
+                <span class="ms-icon sm">tune</span>
+                <span>Zachovat kompozici</span>
+              </button>
+              <button class="chip-btn" data-chip="Více textury">
+                <span class="ms-icon sm">palette</span>
+                <span>Více textury</span>
+              </button>
+              <button class="chip-btn" data-chip="Klidný okraj">
+                <span class="ms-icon sm">crop_free</span>
+                <span>Klidný okraj</span>
+              </button>
+            </div>
+            <button class="run-btn" id="runBtn">
+              <span>Generovat</span>
+              <span class="run-kbd">⌘↵</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== RIGHT PANEL (Run settings) ==================== -->
+    <aside class="right-panel" id="rightPanel" aria-label="Nastavení generování">
+      <div class="right-header">
+        <h2>Nastavení běhu</h2>
+        <div class="right-header-actions">
+          <button class="btn-ghost" style="height:28px; padding:0 8px; font-size:12px;" id="copyPresetBtn">
+            <span class="ms-icon sm">code</span>
+            <span>Parametry</span>
+          </button>
+          <button class="icon-btn" style="width:28px; height:28px;" id="resetSettingsBtn" title="Obnovit výchozí">
+            <span class="ms-icon sm">restart_alt</span>
+          </button>
+          <button class="icon-btn" style="width:28px; height:28px;" id="closeRightBtn" title="Zavřít panel">
+            <span class="ms-icon sm">close</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="right-scroll">
+        <!-- Model Selector Card (exact .model-selector-card) -->
+        <button class="settings-card" id="modelCard">
+          <span class="settings-card-title">
+            <span id="modelName">FLUX 3.1 Image</span>
+            <span class="ms-icon sm" style="color: var(--color-v3-text-var);">unfold_more</span>
+          </span>
+          <span class="settings-card-sub" id="modelId">flux-3.1-image</span>
+          <span class="settings-card-sub" id="modelDesc">
+            Vyvážený model pro malířské variace s přesným vedením světla, textury plátna a kompozice.
+          </span>
+        </button>
+
+        <!-- System Instructions / Style Guide Card (exact .system-instructions-card) -->
+        <button class="settings-card" id="styleCard">
+          <span class="settings-card-title">Stylový základ</span>
+          <span class="settings-card-sub">
+            Volitelné pokyny k rukopisu, paletě a povrchu pro všechny varianty
+          </span>
+        </button>
+
+        <div class="settings-divider"></div>
+
+        <!-- Thinking level -> Kvalita / Hloubka -->
+        <div class="field-group">
+          <label class="field-label" for="distanceSelect">Vzdálenost od předlohy</label>
+          <div class="select-wrap">
+            <select class="v3-select" id="distanceSelect">
+              <option value="Blízká (0.25)">Blízká (0.25)</option>
+              <option value="Střední (0.45)" selected>Střední (0.45)</option>
+              <option value="Volná (0.70)">Volná (0.70)</option>
+              <option value="Experimentální (0.90)">Experimentální (0.90)</option>
+            </select>
+            <span class="ms-icon">expand_more</span>
+          </div>
+        </div>
+
+        <!-- Count 1-5 -->
+        <div class="field-group" style="margin-top: 4px;">
+          <div class="field-label">
+            <span>Počet variant</span>
+            <span class="val-hint" id="countHint">3 obrazy</span>
+          </div>
+          <div class="seg-control" id="countSeg">
+            <button class="seg-btn" data-val="1">1</button>
+            <button class="seg-btn" data-val="2">2</button>
+            <button class="seg-btn active" data-val="3">3</button>
+            <button class="seg-btn" data-val="4">4</button>
+            <button class="seg-btn" data-val="5">5</button>
+          </div>
+        </div>
+
+        <div class="settings-divider"></div>
+
+        <!-- Collapsible Tools section (exact AI Studio Tools + switches) -->
+        <div class="collapse-section" id="toolsSection">
+          <button class="collapse-header" data-collapse="toolsSection">
+            <span>Nástroje</span>
+            <span class="ms-icon sm">expand_less</span>
+          </button>
+          <div class="collapse-body">
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="toggle-title">Zachovat kompozici</span>
+              </div>
+              <div class="toggle-right">
+                <button class="inline-edit-link">Upravit</button>
+                <label class="v3-switch">
+                  <input type="checkbox" checked />
+                  <span class="v3-switch-track"></span>
+                  <span class="v3-switch-thumb"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="toggle-title">Přirozená textura plátna</span>
+              </div>
+              <div class="toggle-right">
+                <label class="v3-switch">
+                  <input type="checkbox" checked />
+                  <span class="v3-switch-track"></span>
+                  <span class="v3-switch-thumb"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="toggle-title">Barevná harmonie vstupu</span>
+              </div>
+              <div class="toggle-right">
+                <button class="inline-edit-link">Upravit</button>
+                <label class="v3-switch">
+                  <input type="checkbox" />
+                  <span class="v3-switch-track"></span>
+                  <span class="v3-switch-thumb"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="toggle-title">Automatický Export 2×</span>
+                <span class="toggle-sub">Zdroj: Modal Upscaler</span>
+              </div>
+              <div class="toggle-right">
+                <label class="v3-switch">
+                  <input type="checkbox" />
+                  <span class="v3-switch-track"></span>
+                  <span class="v3-switch-thumb"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="toggle-title">Uložit do historie</span>
+              </div>
+              <div class="toggle-right">
+                <label class="v3-switch">
+                  <input type="checkbox" checked />
+                  <span class="v3-switch-track"></span>
+                  <span class="v3-switch-thumb"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-divider"></div>
+
+        <!-- Advanced Settings -->
+        <div class="collapse-section closed" id="advSection">
+          <button class="collapse-header" data-collapse="advSection">
+            <span>Pokročilé nastavení</span>
+            <span class="ms-icon sm">expand_less</span>
+          </button>
+          <div class="collapse-body">
+            <div class="field-group">
+              <div class="field-label">
+                <span>Chaos / variabilita</span>
+                <span class="val-hint" id="chaosVal">0.42</span>
+              </div>
+              <input class="v3-range" id="chaosRange" type="range" min="0" max="1" step="0.01" value="0.42" />
+            </div>
+            <div class="field-group">
+              <div class="field-label">
+                <span>Počet kroků</span>
+                <span class="val-hint" id="stepsVal">28</span>
+              </div>
+              <input class="v3-range" id="stepsRange" type="range" min="12" max="50" step="1" value="28" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ---------- Procedural painterly artworks (no external images needed) ----------
+    const PALETTES = [
+      ["#d8e2ec", "#7c94a8", "#3a5063", "#c4a77d", "#e8dfd1"],
+      ["#e6ddd2", "#9e856d", "#4b3e36", "#6b8291", "#f1ece4"],
+      ["#cfd9df", "#5d737e", "#2b3a42", "#b88b58", "#e2d4be"],
+      ["#dde4e0", "#7b9389", "#374c45", "#c8a47e", "#efe9df"],
+      ["#e4dcd5", "#8f7d76", "#3d3330", "#7b8d9c", "#d3c4b4"],
+      ["#d4dce4", "#5c6e82", "#263240", "#c2996b", "#eae2d6"]
+    ];
+
+    function paintStudy(canvas, seed, palette) {
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      let s = seed * 9301 + 49297;
+      const rand = () => {
+        s = (s * 9301 + 49297) % 233280;
+        return s / 233280;
+      };
+
+      // Sky gradient
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, palette[0]);
+      sky.addColorStop(0.55, palette[4]);
+      sky.addColorStop(1, palette[1]);
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      // Soft horizon light glow
+      const gx = w * (0.3 + rand() * 0.4);
+      const gy = h * (0.28 + rand() * 0.2);
+      const glow = ctx.createRadialGradient(gx, gy, 4, gx, gy, w * 0.55);
+      glow.addColorStop(0, "rgba(255, 250, 240, 0.72)");
+      glow.addColorStop(1, "rgba(255, 250, 240, 0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, w, h);
+
+      // Layered abstract hills / brushstrokes
+      for (let layer = 0; layer < 4; layer++) {
+        ctx.beginPath();
+        const baseY = h * (0.46 + layer * 0.12);
+        ctx.moveTo(0, h);
+        ctx.lineTo(0, baseY);
+        for (let x = 0; x <= w; x += w / 6) {
+          const y = baseY + (rand() - 0.5) * h * 0.16;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fillStyle = palette[(layer + 1) % palette.length];
+        ctx.globalAlpha = 0.55 + layer * 0.12;
+        ctx.fill();
+      }
+
+      // Impasto palette-knife strokes
+      for (let i = 0; i < 42; i++) {
+        ctx.globalAlpha = 0.12 + rand() * 0.22;
+        ctx.fillStyle = palette[Math.floor(rand() * palette.length)];
+        const bw = 24 + rand() * 90;
+        const bh = 4 + rand() * 14;
+        const bx = rand() * w - bw / 2;
+        const by = rand() * h;
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate((rand() - 0.5) * 0.25);
+        ctx.fillRect(0, 0, bw, bh);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // Paint reference thumb
+    paintStudy(document.getElementById("sourceCanvas"), 7, PALETTES[0]);
+
+    // Render gallery cards
+    const artGrid = document.getElementById("artGrid");
+    let items = [
+      { id: 1, title: "Variace 01", meta: "0.42 · 28 kroků", seed: 11, pal: 0 },
+      { id: 2, title: "Variace 02", meta: "0.45 · 28 kroků", seed: 23, pal: 1 },
+      { id: 3, title: "Variace 03", meta: "0.48 · 28 kroků", seed: 37, pal: 2 },
+      { id: 4, title: "Variace 04", meta: "0.44 · 28 kroků", seed: 51, pal: 3 },
+      { id: 5, title: "Variace 05", meta: "0.46 · 28 kroků", seed: 64, pal: 4 },
+      { id: 6, title: "Variace 06", meta: "0.41 · 28 kroků", seed: 79, pal: 5 }
+    ];
+    let selectedId = 1;
+
+    function renderGrid() {
+      artGrid.innerHTML = "";
+      items.forEach((item) => {
+        const card = document.createElement("article");
+        card.className = "art-card" + (item.id === selectedId ? " selected" : "");
+        card.innerHTML = `
+          <div class="art-canvas-wrap"><canvas width="480" height="360"></canvas></div>
+          <div class="art-card-footer">
+            <span class="art-card-title">${item.title}</span>
+            <span class="art-card-meta">${item.meta}</span>
+          </div>
+        `;
+        paintStudy(card.querySelector("canvas"), item.seed, PALETTES[item.pal % PALETTES.length]);
+        card.addEventListener("click", () => {
+          selectedId = item.id;
+          renderGrid();
+          showToast(`Vybrána ${item.title}`);
+        });
+        artGrid.appendChild(card);
+      });
+      document.getElementById("resultCount").textContent = `${items.length} variant`;
+    }
+    renderGrid();
+
+    // ---------- Interactions ----------
+    const toastEl = document.getElementById("toast");
+    let toastTimer;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2000);
+    }
+
+    // Left nav collapse
+    document.getElementById("toggleNavBtn").addEventListener("click", () => {
+      document.getElementById("leftNav").classList.toggle("collapsed");
+    });
+
+    // Nav tab switching (demo feedback)
+    document.querySelectorAll(".nav-item").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-item").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        document.getElementById("pageTitle").textContent = `${tab} — Krajina v mlze`;
+      });
+    });
+
+    // Right panel toggle
+    const rightPanel = document.getElementById("rightPanel");
+    document.getElementById("toggleRightBtn").addEventListener("click", () => rightPanel.classList.toggle("hidden"));
+    document.getElementById("closeRightBtn").addEventListener("click", () => rightPanel.classList.add("hidden"));
+
+    // Collapsible sections
+    document.querySelectorAll("[data-collapse]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById(btn.dataset.collapse).classList.toggle("closed");
+      });
+    });
+
+    // Segmented count
+    let genCount = 3;
+    document.querySelectorAll("#countSeg .seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#countSeg .seg-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        genCount = Number(btn.dataset.val);
+        document.getElementById("countHint").textContent = `${genCount} ${genCount === 1 ? "obraz" : genCount < 5 ? "obrazy" : "obrazů"}`;
+      });
+    });
+
+    // Model cycle
+    const MODELS = [
+      { name: "FLUX 3.1 Image", id: "flux-3.1-image", desc: "Vyvážený model pro malířské variace s přesným vedením světla, textury plátna a kompozice." },
+      { name: "Nano Banana Pro", id: "nano-banana-pro", desc: "Rychlý model pro skici a jemné posuny barevnosti při zachování kresby." },
+      { name: "Qwen 3 Image", id: "qwen-3-image", desc: "Vysoká věrnost detailu a čisté okraje pro velkoformátové studie." }
+    ];
+    let modelIdx = 0;
+    document.getElementById("modelCard").addEventListener("click", () => {
+      modelIdx = (modelIdx + 1) % MODELS.length;
+      const m = MODELS[modelIdx];
+      document.getElementById("modelName").textContent = m.name;
+      document.getElementById("modelId").textContent = m.id;
+      document.getElementById("modelDesc").textContent = m.desc;
+      document.getElementById("activeModelSummary").textContent = m.name;
+      showToast(`Model přepnut na ${m.name}`);
+    });
+
+    // Grid columns +/-
+    let cols = 3;
+    document.getElementById("zoomOutBtn").addEventListener("click", () => {
+      cols = Math.min(4, cols + 1);
+      artGrid.style.setProperty("--cols", cols);
+    });
+    document.getElementById("zoomInBtn").addEventListener("click", () => {
+      cols = Math.max(2, cols - 1);
+      artGrid.style.setProperty("--cols", cols);
+    });
+
+    // Chips
+    document.querySelectorAll(".chip-btn").forEach((c) => {
+      c.addEventListener("click", () => c.classList.toggle("active"));
+    });
+
+    // Ranges
+    document.getElementById("chaosRange").addEventListener("input", (e) => {
+      document.getElementById("chaosVal").textContent = Number(e.target.value).toFixed(2);
+    });
+    document.getElementById("stepsRange").addEventListener("input", (e) => {
+      document.getElementById("stepsVal").textContent = e.target.value;
+    });
+
+    // Generate button (adds new procedural variations)
+    function runGenerate() {
+      const nextBase = items.length + 1;
+      for (let i = 0; i < genCount; i++) {
+        items.unshift({
+          id: Date.now() + i,
+          title: `Variace ${String(nextBase + i).padStart(2, "0")}`,
+          meta: `${document.getElementById("chaosVal").textContent} · ${document.getElementById("stepsVal").textContent} kroků`,
+          seed: Math.floor(Math.random() * 900) + 10,
+          pal: Math.floor(Math.random() * PALETTES.length)
+        });
+      }
+      selectedId = items[0].id;
+      renderGrid();
+      showToast(`Vygenerováno ${genCount} nových variant`);
+    }
+
+    document.getElementById("runBtn").addEventListener("click", runGenerate);
+    document.getElementById("promptInput").addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+        e.preventDefault();
+        runGenerate();
+      }
+    });
+
+    document.getElementById("resetSettingsBtn").addEventListener("click", () => showToast("Nastavení obnoveno na výchozí"));
+    document.getElementById("copyPresetBtn").addEventListener("click", () => showToast("Parametry zkopírovány"));
+    document.getElementById("exportBtn").addEventListener("click", () => showToast("Export 2× připraven (ukázka)"));
+    document.getElementById("compareBtn").addEventListener("click", () => showToast("Režim porovnání (ukázka)"));
+  </script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 import { TEXT } from "./texts.js";
+import { isPromptItem, isPromptSettings } from "./promptSet.js";
 
 // Library/canvas filter: by model and by free text over prompt, subject, source name and seed.
 export function filterItems(items, { modelId = "", text = "" } = {}) {
@@ -72,7 +73,7 @@ export function creationMode(item) {
 }
 
 // Delays before re-requesting an image that failed to load (a fresh output may not be visible yet).
-export const RETRY_DELAYS_MS = [800, 2000, 5000];
+export const RETRY_DELAYS_MS = [800, 2000, 5000, 10000, 20000, 30000];
 
 export function retryUrl(src, attempt) {
   if (!src || attempt === 0 || /^(data:|blob:)/.test(src)) return src;
@@ -242,7 +243,7 @@ export function reconcileDeleted(current, serverDeleted, liveIds) {
 // ---- "Zopakovat" -------------------------------------------------------------------------------
 // The tab an output was made on.
 export const tabForSettings = (settings) =>
-  ["atelier", "reimagine", "vari", "collage"].includes(settings?.generation_type) ? settings.generation_type : "results";
+  isPromptSettings(settings) ? "prompt" : ["atelier", "reimagine", "vari", "collage"].includes(settings?.generation_type) ? settings.generation_type : "results";
 
 // The stored input images of an output, in the order they were used (a fused collage has several).
 export const sourceUrls = (item) => {
@@ -305,7 +306,7 @@ export function modelOptions(items, models) {
   return [...options].map(([id, name]) => ({ id, name }));
 }
 
-export const FEEDS = ["atelier", "reimagine", "vari", "collage", "results"];
+export const FEEDS = ["prompt", "atelier", "reimagine", "vari", "collage", "breeder", "results"];
 
 // Splits the canvas results into one feed per tab. A null is a pending (or unfinished) slot; `pendingModes` names
 // the tab of each null, in order.
@@ -313,7 +314,8 @@ export function splitByMode(results, pendingModes = []) {
   const feeds = Object.fromEntries(FEEDS.map((name) => [name, []]));
   let pending = 0;
   for (const item of results) {
-    const type = item ? item.settings?.generation_type : pendingModes[pending++];
+    // A Vari image made from the stored prompt set (or the first tests) lives on the Prompt tab.
+    const type = item ? (isPromptItem(item) ? "prompt" : item.settings?.generation_type) : pendingModes[pending++];
     feeds[FEEDS.includes(type) ? type : "results"].push(item);
   }
   return feeds;

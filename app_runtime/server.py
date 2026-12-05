@@ -146,6 +146,57 @@ def api_library_order(ids: list[str]):
     return {"ids": ids}
 
 
+PROMPT_MARKS_FILE = "prompt-marks.json"
+RATINGS = {"good", "bad"}
+PROMPT_STATES = {"proven", "excluded"}
+
+
+def load_prompt_marks() -> dict[str, dict[str, str]]:
+    """Ratings of single images and the state of stored prompts (shared by every browser, kept next to the images)."""
+    try:
+        data = json.loads((OUTPUTS_DIR / PROMPT_MARKS_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    ratings, prompts = data.get("ratings"), data.get("prompts")
+    return {"ratings": ratings if isinstance(ratings, dict) else {}, "prompts": prompts if isinstance(prompts, dict) else {}}
+
+
+def patch_prompt_marks(payload: dict) -> dict[str, dict[str, str]]:
+    """One change at a time: {"rating": {"id", "value"}} or {"prompt": {"id", "value"}}; value null clears it."""
+    kind = "ratings" if "rating" in payload else "prompts" if "prompt" in payload else None
+    change = payload.get("rating") if kind == "ratings" else payload.get("prompt") if kind else None
+    allowed = RATINGS if kind == "ratings" else PROMPT_STATES
+    if not isinstance(change, dict) or not isinstance(change.get("id"), str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", change["id"]):
+        raise HTTPException(status_code=400, detail="Invalid prompt mark.")
+    value = change.get("value")
+    if value is not None and value not in allowed:
+        raise HTTPException(status_code=400, detail="Invalid prompt mark.")
+    marks = load_prompt_marks()
+    if value is None:
+        marks[kind].pop(change["id"], None)
+    else:
+        marks[kind][change["id"]] = value
+    target = OUTPUTS_DIR / PROMPT_MARKS_FILE
+    OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_suffix(f".{uuid.uuid4().hex[:8]}.tmp")
+    temporary.write_text(json.dumps(marks), encoding="utf-8")
+    os.replace(temporary, target)
+    return marks
+
+
+picker.register(app)
+
+
+@app.get("/api/prompt-marks")
+def api_prompt_marks():
+    return load_prompt_marks()
+
+
+@app.patch("/api/prompt-marks")
+def api_prompt_marks_patch(payload: dict):
+    return patch_prompt_marks(payload)
+
+
 @app.post("/api/generate")
 def api_generate(payload: dict):
     job_id = uuid.uuid4().hex
@@ -215,8 +266,6 @@ def api_library_file(filename: str):
 
 
 dist_dir = Path(__file__).parent.parent / "frontend" / "dist"
-picker.register(app)
-
 if dist_dir.exists():
     app.mount("/", StaticFiles(directory=dist_dir, html=True), name="frontend")
 

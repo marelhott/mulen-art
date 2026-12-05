@@ -14,7 +14,7 @@ import uuid
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from concurrent.futures import ThreadPoolExecutor
@@ -25,7 +25,8 @@ from app_runtime.job_flags import cancel_children, is_job_cancelled
 from app_runtime.core import get_options, get_config_item, parse_input, decode_image, check_job_size
 from app_runtime.server import (api_atelier_photo, api_atelier_photos, api_options, OUTPUTS_DIR, THUMBS_DIR, api_library_save, load_deleted_ids,
                                 load_history_items, api_library_delete, api_library_order, load_library_items, now_iso,
-                                ensure_thumbnail, is_safe_filename, thumb_filename as thumb_name, scan_records)
+                                ensure_thumbnail, is_safe_filename, thumb_filename as thumb_name, scan_records,
+                                load_prompt_marks, patch_prompt_marks)
 
 PUBLIC_PATHS = {"/login", "/logout", "/health", "/manifest.webmanifest", "/favicon.svg"}
 WARM_THUMBNAILS = 120  # roughly the first screens of the gallery
@@ -103,9 +104,9 @@ def optional_int_env(name, default=None):
 
 
 def create_app(*, jobs, usage, submit, refresh, commit, username, password,
-               monthly_limit=None, max_jobs_per_request=DEFAULT_MAX_JOBS_PER_REQUEST, cancel=None,
+               monthly_limit=None, max_jobs_per_request=DEFAULT_MAX_JOBS_PER_REQUEST, cancel=None, cancel_breeder=None,
                frontend_dir=None, auth_enabled=True, spend=None, monthly_budget_usd=None, nano_models=None,
-               background_commit=False, warm=None):
+               background_commit=False, warm=None, breeder_genes=None):
     if auth_enabled and (not username or not password):
         raise ValueError("Application credentials are required when authentication is enabled")
     app = FastAPI(title="SDXL Modal Studio", docs_url=None, redoc_url=None)
@@ -301,6 +302,46 @@ def create_app(*, jobs, usage, submit, refresh, commit, username, password,
         response.headers["X-Content-Type-Options"] = "nosniff"
         return response
 
+    @app.post("/api/breeder/project")
+    def project_breeder(payload: dict):
+        image = payload.get("image_base64")
+        if not isinstance(image, str) or not image or len(image) > 12_000_000:
+            raise HTTPException(422, "Obrázek chybí nebo je příliš velký.")
+        try:
+            decode_image(image)
+        except Exception as exc:
+            raise HTTPException(422, "Obrázek nelze načíst.") from exc
+        result = enqueue([{"generation_type": "breeder", "operation": "project", "num_images": 1,
+                           "model_id": "breeder", "source_name": "Rodič Breederu", "image_base64": image}])
+        return {"job_id": result["jobs"][0]["job_id"]}
+
+    @app.get("/api/breeder/genes")
+    def list_breeder_genes():
+        return {"genes": breeder_genes() if breeder_genes else []}
+
+    @app.post("/api/breeder/generate")
+    def generate_breeder(payload: dict):
+        from app_runtime.breeder import parse_request, load_parent_latent
+        parents = payload.get("parents", [])
+        if not isinstance(parents, list) or len(parents) > 8 or any(
+                not isinstance(parent, dict) or "image_id" not in parent for parent in parents):
+            raise HTTPException(422, "Neplatný seznam rodičů.")
+        try:
+            if parents:
+                refresh_cached(force=True)
+            # Latents never come from the browser: they are looked up by the parent image's id.
+            full = {**payload, "parents": [{**parent, "latent": load_parent_latent(OUTPUTS_DIR, parent["image_id"])}
+                                           for parent in parents]}
+            parsed = parse_request(full)
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(422, str(exc)) from exc
+        recipe = {"variation": parsed["variation"], "genes": payload.get("genes", []),
+                  "parents": [{"image_id": parent["image_id"], "weight": parent.get("weight", 1),
+                               "take": parent.get("take", "all")} for parent in parents]}
+        result = enqueue([{"generation_type": "breeder", "operation": "generate", "num_images": parsed["count"],
+                           "model_id": "breeder", "source_name": "Breeder", "breeder_input": full, "recipe": recipe}])
+        return {"job_id": result["jobs"][0]["job_id"]}
+
     @app.get("/health")
     def health():
         return {"ok": True, "provider": "modal", "demo_mode": False}
@@ -394,7 +435,7 @@ def create_app(*, jobs, usage, submit, refresh, commit, username, password,
             refresh_cached()
             has_sources = False
             for payload in payloads:
-                if payload["generation_type"] == "atelier":
+                if payload["generation_type"] == "atelier" or (payload["generation_type"] == "breeder" and payload["operation"] == "generate"):
                     payload["source_url"] = None
                     continue
                 has_sources = True
@@ -674,16 +715,27 @@ def create_app(*, jobs, usage, submit, refresh, commit, username, password,
         if job is None:
             raise HTTPException(404, "Job not found or expired.")
         if job["status"] in {"completed", "failed", "cancelled"}:
+            child_call_id = jobs.get(f"breeder-call:{job_id}")
+            if child_call_id:
+                (cancel_breeder or cancel)(child_call_id)
             cancel_children(jobs, job_id, cancel)  # a failed or already cancelled parent may have left one running
             return job
+        jobs[f"cancelled:{job_id}"] = True
+        child_call_id = jobs.get(f"breeder-call:{job_id}")
+        if child_call_id:
+            try:
+                (cancel_breeder or cancel)(child_call_id)
+            except Exception as exc:
+                raise HTTPException(502, "Could not cancel the Breeder GPU job.") from exc
         call_id = jobs.get(f"call:{job_id}")
-        if call_id:
+        # A Breeder dispatcher must remain alive long enough to observe the flag after
+        # spawning its child; killing it in that gap can orphan the GPU call.
+        if call_id and (job.get("generation_type") != "breeder" or child_call_id):
             try:
                 cancel(call_id)
             except Exception as exc:
                 raise HTTPException(502, "Could not cancel the cloud job.") from exc
         # Flag first, record second: a worker that re-checks the flag after each write restores this state.
-        jobs[f"cancelled:{job_id}"] = True
         # Images already saved by the worker stay in the library.
         job = {**job, "status": "cancelled", "message": "Cancelled", "updated_at": now_iso()}
         jobs[job_id] = job
@@ -721,15 +773,28 @@ def create_app(*, jobs, usage, submit, refresh, commit, username, password,
         return {"items": load_library_items()}
 
     def asset_response(path, media_type, request: Request):
-        stat = path.stat()
-        etag = f'"{stat.st_mtime_ns:x}-{stat.st_size:x}"'
-        headers = {"Cache-Control": "private, max-age=31536000, immutable", "ETag": etag}
-        # Browsers revalidate on reload; a 304 saves re-sending megabytes through the gateway.
-        if request.headers.get("if-none-match") == etag:
-            return Response(status_code=304, headers=headers)
-        if request.method == "HEAD":
-            return Response(status_code=200, media_type=media_type, headers={**headers, "Content-Length": str(stat.st_size)})
-        return FileResponse(path, media_type=media_type, headers=headers)
+        """Send a Volume file from memory.
+
+        A reload started by a parallel request (several new images load at once) can make the file vanish
+        for a moment. FileResponse opens it only after this function returns, which turned that into a 500
+        or a cut-off image, so read it here and retry.
+        """
+        for attempt in range(4):
+            try:
+                stat = path.stat()
+                etag = f'"{stat.st_mtime_ns:x}-{stat.st_size:x}"'
+                headers = {"Cache-Control": "private, max-age=31536000, immutable", "ETag": etag}
+                # Browsers revalidate on reload; a 304 saves re-sending megabytes through the gateway.
+                if request.headers.get("if-none-match") == etag:
+                    return Response(status_code=304, headers=headers)
+                if request.method == "HEAD":
+                    return Response(status_code=200, media_type=media_type,
+                                    headers={**headers, "Content-Length": str(stat.st_size)})
+                return Response(content=path.read_bytes(), media_type=media_type, headers=headers)
+            except FileNotFoundError:
+                refresh_cached(force=True)
+                time.sleep(0.1 * (attempt + 1))
+        raise HTTPException(404, "Image not found.")
 
     @app.get("/library/{filename}")
     @app.head("/library/{filename}")
@@ -821,6 +886,19 @@ def create_app(*, jobs, usage, submit, refresh, commit, username, password,
             return result
 
     picker.register(app)
+
+    @app.get("/api/prompt-marks")
+    def prompt_marks():
+        refresh_cached()
+        return load_prompt_marks()
+
+    @app.patch("/api/prompt-marks")
+    def prompt_marks_patch(payload: dict):
+        with lock:
+            refresh_cached()
+            result = patch_prompt_marks(payload)
+            commit_soon()
+            return result
 
     if frontend_dir and Path(frontend_dir).is_dir():
         app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")

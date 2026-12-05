@@ -124,7 +124,7 @@ export function ImageViewer({
     return () => stage.removeEventListener("wheel", wheel);
   }, [mode]);
   const changeZoom = (value) => {
-    setZoom(Math.max(1, Math.min(5, value)));
+    setZoom(Math.max(1, Math.min(8, value)));
     if (value <= 1) setPan({ x: 0, y: 0 });
   };
   return (
@@ -153,7 +153,7 @@ export function ImageViewer({
           </button>
           <IconButton
             label="Zvětšit"
-            disabled={zoom >= 5 || mode === "compare"}
+            disabled={zoom >= 8 || mode === "compare"}
             onClick={() => changeZoom(zoom + 0.5)}
           >
             <ZoomIn />

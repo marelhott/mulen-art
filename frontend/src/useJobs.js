@@ -80,7 +80,7 @@ export function useJobs({
         if (record.expired) return [];
         const images = record.result?.images || record.partial_images || [];
         const total = activeJobs[index].expected_images || images.length || 1;
-        return Array.from({ length: total }, (_, slot) => slot).filter((slot) => !images[slot]).map(() => activeJobs[index].generation_type);
+        return Array.from({ length: total }, (_, slot) => slot).filter((slot) => !images[slot]).map(() => activeJobs[index].feed || activeJobs[index].generation_type);
       });
       const finished = records.filter((record) =>
         ["completed", "failed", "cancelled"].includes(record.status),

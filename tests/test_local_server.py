@@ -34,6 +34,19 @@ class LocalServerTests(unittest.TestCase):
         record = {"id": stem, "filename": f"{stem}.png", "saved_to_library": True, **extra}
         (self.output / f"{stem}.json").write_text(json.dumps(record))
 
+    def test_prompt_marks_are_stored_changed_one_at_a_time_and_validated(self):
+        self.assertEqual(self.client.get("/api/prompt-marks").json(), {"ratings": {}, "prompts": {}})
+        self.client.patch("/api/prompt-marks", json={"rating": {"id": "img1", "value": "good"}})
+        marks = self.client.patch("/api/prompt-marks", json={"prompt": {"id": "U02", "value": "excluded"}}).json()
+        self.assertEqual(marks, {"ratings": {"img1": "good"}, "prompts": {"U02": "excluded"}})
+        self.assertEqual(self.client.get("/api/prompt-marks").json(), marks)
+        cleared = self.client.patch("/api/prompt-marks", json={"rating": {"id": "img1", "value": None}}).json()
+        self.assertEqual(cleared["ratings"], {})
+        for bad in ({"rating": {"id": "x", "value": "great"}}, {"prompt": {"id": "../x", "value": "proven"}}, {}):
+            self.assertEqual(self.client.patch("/api/prompt-marks", json=bad).status_code, 400)
+        # the marks file is not an image record
+        self.assertEqual(self.client.get("/api/history").json()["items"], [])
+
     def test_cors_allows_the_local_dev_frontend_but_not_arbitrary_websites(self):
         for origin, allowed in (("http://localhost:5173", True), ("http://127.0.0.1:8000", True), ("https://evil.example", False)):
             response = self.client.get("/health", headers={"Origin": origin})

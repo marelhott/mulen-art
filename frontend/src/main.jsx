@@ -1,7 +1,12 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
+import "./light.css";
 import App from "./App.jsx";
+
+// Set the theme before the first paint, so the dark layout never flashes under the light one (the default).
+try { document.documentElement.dataset.theme = window.localStorage.getItem("mulen-theme") || "light"; }
+catch { document.documentElement.dataset.theme = "light"; }
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
@@ -30,7 +35,21 @@ if (import.meta.env.PROD) {
       const html = await (await fetch("/", { cache: "no-store", headers: { accept: "text/html" } })).text();
       const published = html.match(/\/assets\/index-[\w-]+\.js/)?.[0];
       let busy = false;
-      try { busy = JSON.parse(window.localStorage.getItem("img2img-active-jobs") || "[]").length > 0; } catch { /* storage blocked */ }
+      try {
+        busy = JSON.parse(window.localStorage.getItem("img2img-active-jobs") || "[]").length > 0;
+        const pending = JSON.parse(window.sessionStorage.getItem("mulen-breeder-pending") || "null");
+        if (pending?.jobId && pending.deadline > Date.now()) {
+          const response = await fetch(`/api/jobs/${encodeURIComponent(pending.jobId)}`, {cache: "no-store"});
+          if (response.status === 404) window.sessionStorage.removeItem("mulen-breeder-pending");
+          else if (response.ok && ["completed", "failed", "cancelled"].includes((await response.json()).status)) {
+            // Let the always-mounted Breeder consume the result before reloading.
+            busy = true;
+            if (published && !running.endsWith(published)) setTimeout(() => {
+              try { if (!window.sessionStorage.getItem("mulen-breeder-pending") && !JSON.parse(window.localStorage.getItem("img2img-active-jobs") || "[]").length) window.location.reload(); } catch { /* storage unavailable */ }
+            }, 5000);
+          } else busy = true;
+        } else if (pending) window.sessionStorage.removeItem("mulen-breeder-pending");
+      } catch { busy = true; }
       if (published && !running.endsWith(published) && !busy) window.location.reload();
     } catch { /* offline or signed out: keep running */ } finally { checking = false; }
   });

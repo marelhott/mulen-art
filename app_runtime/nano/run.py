@@ -103,7 +103,9 @@ def _finish(results: list, errors: list[str], meta: dict[str, Any], started: flo
 
 def _generate(generation_input: GenerationInput, kind: str, progress_callback, image_callback, extra_meta) -> dict[str, Any]:
     started = time.monotonic()
-    spec = models.BY_ID[generation_input.nano_model]
+    spec = dict(models.BY_ID[generation_input.nano_model])
+    if generation_input.nano_resolution:
+        spec["resolution"] = generation_input.nano_resolution
     title = "Vari" if kind == "vari" else "Koláž"
     report_progress(progress_callback, 0.04, f"Příprava vstupů · {spec['title']}")
     primary = core.decode_image(generation_input.image_base64)
@@ -154,7 +156,7 @@ def _generate(generation_input: GenerationInput, kind: str, progress_callback, i
             "source_height": primary.height, "collage_fuse": fuse, "source_count": len(sources),
             # The other inputs of a fused collage: "repeat" brings them back and the source purge keeps their files.
             **({"extra_source_urls": [f"/library/source_{item}.png" for item in generation_input.extra_source_ids]} if len(sources) > 1 else {}),
-            "custom_prompt": custom.strip(), "pre_unclip": generation_input.pre_unclip}
+            "custom_prompt": custom.strip(), "pre_unclip": generation_input.pre_unclip, "nano_resolution": generation_input.nano_resolution}
     results: list = []
 
     def on_image(task, data: bytes):

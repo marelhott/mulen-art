@@ -93,6 +93,7 @@ class GenerationInput:
     long_side: int = 768  # unclip: output long side; 1024 gives more detail (the init latents keep it coherent)
     nano_model: str = "nano-pro"  # Vari / Koláž: id from app_runtime/nano/models.py
     nano_distance: str = "middle"  # Vari: near | middle | far | weird
+    nano_resolution: str = ""  # Vari: "" = the model's default, else 1K | 2K | 4K (asked of the provider)
     pre_unclip: str = ""  # Vari: run the source through unCLIP first ("free" or "loose"), then make the variants from that
     pre_unclip_glitch: str = ""  # Vari: damage the unCLIP model in the first part of that pre-stage (app_runtime/glitch.py GLITCH_OPS)
     glitch: str = ""  # Ateliér and unCLIP: "" off, else a glitch operation; the UNet is damaged in the first part of the run only
@@ -321,6 +322,9 @@ def nano_input_fields(payload: dict[str, Any], generation_type: str) -> dict[str
         raise ValueError("extra_source_ids must be a list of stored source ids")
     if extra and generation_type != "collage":
         raise ValueError("Only Koláž takes more than one input")
+    resolution = str(payload.get("nano_resolution") or "")
+    if resolution not in {"", "1K", "2K", "4K"}:
+        raise ValueError("Unknown resolution")
     pre = str(payload.get("pre_unclip") or "")
     if pre not in {"", "free", "loose"} or (pre and generation_type != "vari"):
         raise ValueError("Unknown unCLIP pre-stage")
@@ -331,7 +335,7 @@ def nano_input_fields(payload: dict[str, Any], generation_type: str) -> dict[str
     if pre_glitch:
         glitch_fields.update(glitch_fields_for(pre_glitch, payload.get("glitch_until")))
         glitch_fields.pop("glitch", None)  # the main Vari job calls API models; the pre-stage job gets the glitch
-    return {"nano_model": model_id, "nano_distance": distance, "pre_unclip": pre, "collage_fuse": bool(payload.get("collage_fuse", True)), "extra_source_ids": list(extra), **glitch_fields}
+    return {"nano_model": model_id, "nano_distance": distance, "nano_resolution": resolution, "pre_unclip": pre, "collage_fuse": bool(payload.get("collage_fuse", True)), "extra_source_ids": list(extra), **glitch_fields}
 
 
 def glitch_fields_for(op: Any, until: Any) -> dict[str, Any]:
@@ -410,7 +414,8 @@ def parse_input(payload: dict[str, Any]) -> GenerationInput:
         schedule = "normal"  # These Diffusers schedulers do not implement Karras sigmas.
     prompt = str(payload.get("prompt", ""))
     negative_prompt = str(payload.get("negative_prompt", ""))
-    if max(len(prompt), len(negative_prompt)) > 4000:
+    # Vari carries a whole numbered contact-sheet request (every stored prompt in one text), which is longer than a normal prompt.
+    if max(len(prompt), len(negative_prompt)) > (16000 if generation_type == "vari" else 4000):
         raise ValueError("Prompt is too long")
     atelier_mode = str(payload.get("atelier_mode", "noise"))
     atelier_theme = str(payload.get("atelier_theme", "all"))

@@ -1,0 +1,185 @@
+/* Světlý vzhled (výchozí). Předloha: docs/design-ukazka, zápis: docs/predani-redesign.md.
+   Vše je pod [data-theme="light"], tmavý vzhled (styles.css) zůstává beze změny. */
+
+/* prvky, které existují jen pro světlý vzhled */
+.rail-sep, .rail-group, .icon-rail > button.rail-expand, .density-step { display: none; }
+
+:root[data-theme="light"] {
+  --bg: #fff;
+  --panel: rgba(250, 252, 255, .48);
+  --panel-top: rgba(250, 252, 255, .48);
+  --card: #fff;
+  --card-footer: #fff;
+  --input: #fff;
+  --text: rgba(0, 0, 0, .847);
+  --secondary: rgba(0, 0, 0, .6);
+  --muted: rgba(0, 0, 0, .498);
+  --line: rgba(28, 28, 28, .06);
+  --line-strong: rgba(28, 28, 28, .14);
+  --accent: #55565a;
+  --accent-hover: #44454a;
+  --accent-ink: #fff;
+  --pattern: transparent;
+  --danger: #c0352b;
+  --shadow: 0 0 0 .5px rgba(28, 28, 28, .08), 0 2px 8px rgba(0, 0, 0, .03);
+  --wall: linear-gradient(165deg, #dce8fa 0%, #f2f5fa 38%, #eef2f8 68%, #dfeafb 100%);
+  --field-shadow: 0 0 0 .5px rgba(28, 28, 28, .08), 0 10px 26px -8px rgba(28, 28, 28, .067), 0 2px 6px -1px rgba(28, 28, 28, .035);
+  --hover: rgba(0, 0, 0, .055);
+  --fill: rgba(0, 0, 0, .08);
+  font-family: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", sans-serif;
+  color-scheme: light;
+
+  h1, h2, h3, h1 em, h2 em { font-family: inherit; font-style: normal; }
+  h2 { font-weight: 600; }
+  :focus-visible { outline: 3px solid rgba(28, 28, 28, .5); outline-offset: 1px; }
+  .online-dot { box-shadow: none; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, .18); border-radius: 8px; }
+  .heading-glow { display: none; }
+
+  /* panely */
+  .studio { background: var(--wall); }
+  .control-panel { background: var(--panel); -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8); }
+  .control-label { letter-spacing: .01em; font-weight: 600; color: var(--muted); }
+  .help-text { color: var(--muted); }
+
+  /* ikonový pruh */
+  .icon-rail { background: rgba(247, 250, 255, .34); padding: 0 8px 8px; gap: 2px; align-items: stretch; }
+  .brand-symbol { height: 52px; margin: 0; display: flex; align-items: center; justify-content: center; flex: none; }
+  .brand-symbol img { width: 24px; height: 24px; }
+  .icon-rail > button { flex-direction: row; justify-content: flex-start; flex: none; width: 32px; height: 32px; padding: 0 8px; gap: 8px; border-radius: 6px; color: var(--text); transition: background-color .15s ease-in-out; }
+  .icon-rail > button svg { width: 16px; height: 16px; flex: none; }
+  .icon-rail > button:hover { background: var(--hover); }
+  .icon-rail > button.active { background: rgba(28, 28, 28, .08); color: #1c1c1c; }
+  .icon-rail > button.active:before { display: none; }
+  .icon-rail > button span { display: none; }
+  .rail-sep { display: block; width: 16px; height: 1px; flex: none; margin: 9px auto; background: rgba(0, 0, 0, .1); }
+  .rail-bottom { display: none; }
+  .icon-rail > .rail-expand { display: flex; margin-top: auto; }
+
+  /* horní lišta */
+  .app-header { background: #fff; border-bottom: 0; padding: 0 12px 0 16px; }
+  .brand-wordmark { visibility: hidden; }
+  .cloud-status { color: var(--muted); }
+  .theme-toggle { height: 32px; padding: 0 12px; border: 0; border-radius: 16px; background: #fff; box-shadow: var(--shadow); letter-spacing: 0; font-size: 12px; }
+  .app-header .icon-button { width: 32px; height: 32px; border-radius: 16px; }
+  .app-header .icon-button:hover:not(:disabled) { background: var(--hover); }
+
+  /* tlačítka a volby */
+  .primary-button { background: var(--accent); color: #fff; border: 0; border-radius: 99px; min-height: 36px; letter-spacing: .01em; box-shadow: none; }
+  .primary-button:hover:not(:disabled) { background: var(--accent-hover); }
+  .toolbar-button, .library-launch { border: 0; border-radius: 99px; background: var(--fill); color: var(--text); letter-spacing: 0; }
+  .library-launch { border-radius: 12px; background: #fff; box-shadow: var(--shadow); }
+  .toolbar-button:hover:not(:disabled) { background: rgba(0, 0, 0, .12); color: var(--text); }
+  .toolbar-button.active { background: var(--accent); color: #fff; }
+  .text-button { color: var(--secondary); }
+
+  .segmented { background: rgba(0, 0, 0, .078); border: 0; border-radius: 16px; padding: 0; gap: 0; }
+  .segmented button { border: 0; border-radius: 16px; min-height: 28px; color: var(--text); background: transparent; letter-spacing: 0; box-shadow: none; }
+  .segmented button[aria-pressed="true"] { background: var(--accent); color: #fff; font-weight: 600; box-shadow: 0 1px 4px rgba(0, 0, 0, .2); }
+  .segmented button[aria-pressed="true"] span { color: #fff; }
+  .count-presets button { border: 0; border-radius: 99px; background: var(--fill); }
+  .count-presets button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .count-control { border: 0; border-radius: 99px; background: var(--fill); }
+  .count-control button, .count-control input { background: transparent; border-color: transparent; }
+
+  /* pole */
+  textarea, select, input[type="text"], input[type="number"], input:not([type]) { background-color: #fff; border-color: transparent; box-shadow: var(--shadow); border-radius: 10px; }
+  .control-block textarea { box-shadow: var(--field-shadow); border-radius: 12px; }
+  input[type="range"] { accent-color: var(--accent); }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
+
+  /* nahrávání: jeden čárkovaný rámeček */
+  .upload-zone { background: #fff; border: 1px dashed rgba(28, 28, 28, .2); border-radius: 14px; box-shadow: var(--shadow); }
+  .upload-zone.drag-over { border-color: var(--accent); background: rgba(28, 28, 28, .06); }
+  .upload-empty { color: var(--muted); }
+  .input-sources { border-top: 1px solid var(--line); }
+  .input-sources button + button { border-left: 1px solid var(--line); }
+  .input-sources button:hover { background: var(--hover); color: var(--text); }
+
+  /* modely: řádky s přepínačem */
+  .nano-models { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 4px 12px; border-radius: 12px; background: #fff; box-shadow: var(--shadow); }
+  .nano-model, .nano-model[aria-pressed="true"] { position: relative; display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 44px 0 0; border: 0; border-radius: 0; background: transparent; }
+  .nano-model b { font-size: 13px; font-weight: 400; letter-spacing: 0; }
+  .nano-model small { margin-left: auto; }
+  .nano-model::before, .nano-model::after { content: ""; position: absolute; top: 50%; translate: 0 -50%; }
+  .nano-model::before { right: 0; width: 34px; height: 20px; border-radius: 10px; background: #f3f3f3; box-shadow: inset 0 0 0 1px #ccc; transition: background-color .15s; }
+  .nano-model::after { right: 16.5px; width: 15px; height: 15px; border-radius: 50%; background: #808184; transition: right .2s, background-color .15s; }
+  .nano-model[aria-pressed="true"]::before { background: var(--accent); box-shadow: none; }
+  .nano-model[aria-pressed="true"]::after { right: 2.5px; background: #fff; }
+
+  /* plocha obrázků */
+  .workspace { background: #fff; }
+  .workspace-toolbar h1 { font-size: 15px; font-weight: 600; letter-spacing: 0; }
+  .image-card { background: transparent; border: 0; border-radius: 8px; box-shadow: none; position: relative; }
+  .image-card:hover { box-shadow: none; transform: none; }
+  .image-card .card-image { border-radius: 8px; overflow: hidden; }
+  .image-card > footer { background: transparent; border: 0; }
+  .image-card.selected { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .selection-toolbar { background: #fff; border: 0; box-shadow: var(--field-shadow); border-radius: 99px; }
+  .density-step { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 14px; }
+  .density-step:hover { background: var(--hover); }
+  .density-control input, .density-control > svg { display: none; }
+  .context-menu { background: rgba(250, 250, 250, .92); -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8); border: 0; border-radius: 13px; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .16), 0 8px 30px rgba(0, 0, 0, .18); }
+  .confirm-dialog, .library-dialog { background: #fff; border: 0; border-radius: 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, .2); }
+  .modal-backdrop, .confirm-backdrop { background: rgba(30, 34, 42, .28); }
+
+  /* zvětšený obrázek: bílá plocha, detail vpravo */
+  .image-viewer { background: #fff; color: var(--text); }
+  .viewer-stage { background: #fff; }
+  .viewer-picture > img { border-radius: 8px; }
+  .viewer-help { color: var(--muted); }
+  .viewer-details { background: var(--wall); border-left: 1px solid var(--line); color: var(--text); }
+  .viewer-details > header, .viewer-details > footer { background: transparent; border-color: var(--line); }
+  .viewer-tabs { background: rgba(0, 0, 0, .078); border-radius: 16px; gap: 0; }
+  .viewer-tabs button { border: 0; border-radius: 16px; min-height: 32px; letter-spacing: 0; }
+  .viewer-tabs button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .detail-tags span { background: var(--fill); border: 0; border-radius: 99px; color: var(--text); }
+  .viewer-toolbar, .viewer-nav { background: rgba(255, 255, 255, .85); color: var(--text); border: 0; box-shadow: var(--field-shadow); }
+}
+
+@media (min-width: 901px) {
+  :root[data-theme="light"] {
+    .studio:not(.is-breeder) { grid-template-columns: 48px 300px minmax(0, 1fr) 300px; grid-template-rows: 52px minmax(0, 1fr); }
+    .studio.right-hidden:not(.is-breeder) { grid-template-columns: 48px 300px minmax(0, 1fr); }
+    .studio.rail-wide:not(.is-breeder) { grid-template-columns: 224px 300px minmax(0, 1fr) 300px; }
+    .studio.rail-wide.right-hidden:not(.is-breeder) { grid-template-columns: 224px 300px minmax(0, 1fr); }
+    .studio.is-breeder { grid-template-rows: 52px minmax(0, 1fr); }
+
+    .icon-rail { grid-column: 1; grid-row: 1 / 3; }
+    .studio:not(.is-breeder) {
+      > .left-panel { grid-column: 2; grid-row: 1 / 3; padding: 52px 16px 20px; gap: 20px; }
+      > .app-header { grid-column: 3 / -1; grid-row: 1; }
+      > .workspace { grid-column: 3; grid-row: 2; padding: 4px 16px 40px; }
+      > .right-panel { grid-column: 4; grid-row: 2; padding: 0 16px 16px; }
+    }
+    .left-panel .generate { min-height: 32px; flex: none; margin: 0; }
+
+    .rail-wide {
+      .icon-rail > button { width: 100%; border-radius: 12px; font-size: 14px; font-weight: 500; }
+      .icon-rail > button span { display: block; font-size: 0; letter-spacing: 0; font-weight: 500; }
+      .icon-rail > button span::after { content: attr(data-name); font-size: 14px; }
+      .brand-symbol { justify-content: flex-start; padding-left: 4px; }
+      .rail-sep { display: none; }
+      .rail-group { display: block; padding: 12px 8px 4px; font-size: 12px; color: var(--muted); }
+      /* nadpis skupiny posune první položku níž, tlačítko Vytvořit ho sleduje */
+      > .left-panel { padding-top: 84px; }
+    }
+  }
+}
+
+@media (max-width: 650px) {
+  :root[data-theme="light"] {
+    .studio { background: #fff; }
+    .app-header { border-bottom: 1px solid var(--line); }
+    .control-panel { background: var(--wall); }
+    .density-control input, .density-control > svg { display: revert; }
+    .density-step { display: none; }
+    .segmented button, .theme-toggle { min-height: 44px; }
+  }
+}
+@media (min-width: 651px) {
+  /* výběr režimu je jen v pruhu ikon */
+  :root[data-theme="light"] .gallery-tools { justify-content: flex-end; }
+  :root[data-theme="light"] .gallery-tools .tabs { display: none; }
+}

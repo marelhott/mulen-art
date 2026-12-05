@@ -94,6 +94,19 @@ Z rozboru chyb (28. 11.) záměrně neopraveno: vracení kvóty po zrušení či
 
 Záložka Breeder (míchání kategorií přes IC-GAN, 256 px) se uživateli neosvědčila („skoro k ničemu“) a byla celá odstraněna; nenavrhovat ji znovu. Kód je v historii gitu (commity 1a6a5a6 až fc0132c).
 
+## Breeder na vlastním StyleGAN2 (1. 12. 2026)
+
+- Záložka běží na vlastním modelu 256 px (`mulen-training-results/gan256`). Pravidla míchání: `app_runtime/breeder.py`, GPU: `app_runtime/breeder_engine.py`, rozhraní: `Breeder.jsx` a `breederTools.js`.
+- Převod nahraného obrázku do W+ (500 kroků, pixely + rysy diskriminátoru). Dřívější převod v prostoru z nezopakoval ani vlastní obraz modelu (chyba 0,31 proti 0,0009 v novém testu).
+- Potomek bere po vrstvách: kompozice 0–3, tvary 4–7, barvy 8–13. „Odchylka“ je posun k novému náhodnému obrazu.
+- Geny: původní směry z alb přenesené do W jen přes model (trénovací sada se nečte). Alba NUDE/EROS a Balthus se nenabízejí.
+- Výsledky se do Knihovny ukládají jen ručně a na Plátně se nezobrazují.
+- Trénovací sada není celá zkontrolovaná (viz `~/Pictures/GAN-trenink/PRUBEH.md`, oddíl 5).
+- `config/breeder-genes.json` obsahuje náhledy z alb; před commitem rozhodnout, zda do repa patří.
+- Na mobilu (do 650 px) aplikace nemá přepínání záložek (starší stav, týká se všech).
+- Nasazeno 1. 12. jako v158 a ověřeno v Chromu na `mailhospodarsky--i.modal.run` (přihlášená adresa uživatele): náhodné kolo, převod, potomci, křížení se dvěma volbami. Gen na +1 může přebít kompozici rodiče (pozorováno u Peter Doig).
+- Nasazeno jako v159 a ověřeno v Chromu: otevření staršího kola už nepřepisuje rodiče; nastavení vrací tlačítko „Vrátit nastavení kola“.
+
 ## Výběr vstupů přes PixelFinder (3. 12. 2026)
 
 Na Macu „+“ a „Z Fotek“ spustí pomocníka „Mulen výběr“ (`pixelfinder://pick`, kód v repu PixelFinder), ten fotky nahraje na server a stránka je převezme.

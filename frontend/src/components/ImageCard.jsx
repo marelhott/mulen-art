@@ -42,6 +42,7 @@ function ImageCardView({
   return (
     <article
       className={`image-card ${selected ? "selected" : ""} ${libraryMode ? "is-library-card" : ""}`}
+      data-item-id={item?.id}
       onContextMenu={onContext}
       draggable={Boolean(item)}
       onDragOver={(event) => {

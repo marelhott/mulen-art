@@ -202,9 +202,15 @@ class RunTests(unittest.TestCase):
 
     def test_parse_rejects_bad_models_distances_and_source_ids(self):
         base = {"generation_type": "vari", "image_base64": png_data_url(), "num_images": 1}
-        for bad in ({"nano_model": "nope"}, {"nano_distance": "sideways"}, {"extra_source_ids": ["a" * 64]}):
+        for bad in ({"nano_model": "nope"}, {"nano_distance": "sideways"}, {"extra_source_ids": ["a" * 64]}, {"nano_resolution": "8K"}):
             with self.assertRaises(ValueError):
                 core.parse_input({**base, **bad})
+        self.assertEqual(core.parse_input({**base, "nano_resolution": "2K"}).nano_resolution, "2K")
+        self.assertEqual(core.parse_input(base).nano_resolution, "")
+        long_text = "x" * 7000  # a contact-sheet request: fine for Vari, still too long for everything else
+        self.assertEqual(len(core.parse_input({**base, "prompt": long_text}).prompt), 7000)
+        with self.assertRaises(ValueError):
+            core.parse_input({**base, "generation_type": "img2img", "prompt": long_text})
         with self.assertRaises(ValueError):
             core.parse_input({**base, "generation_type": "collage", "extra_source_ids": ["../etc/passwd"]})
 

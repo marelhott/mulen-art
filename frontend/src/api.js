@@ -65,6 +65,7 @@ export async function purgePrivateData() {
     }
   } catch { /* storage unavailable */ }
   await clearAllCached();
+  try { localStorage.removeItem("mulen-breeder-state"); sessionStorage.removeItem("mulen-breeder-pending"); } catch { /* storage unavailable */ }
 }
 
 let signingOut = false;

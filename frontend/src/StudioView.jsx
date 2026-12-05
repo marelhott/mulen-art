@@ -11,6 +11,8 @@ import {
   Layers3,
   Combine,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
   Columns2,
@@ -22,6 +24,8 @@ import {
   Trash2,
   Upload,
   X,
+  Dna,
+  ScrollText,
 } from "lucide-react";
 import { API_URL, signOut } from "./api";
 import { canUsePixelFinder, collect, dropTicket, newToken, openTicket, pickerUrl } from "./pixelFinder";
@@ -32,9 +36,13 @@ import { TEXT } from "./texts";
 import { Compare } from "./components/Compare";
 import { CheckpointPicker } from "./components/CheckpointPicker";
 import { VariantsPanel } from "./components/VariantsPanel";
+import { Breeder } from "./components/Breeder";
 import { AtelierControls } from "./components/Atelier";
 import { ReimagineControls } from "./components/Reimagine";
 import { ModelPicker, VariControls, CollageControls } from "./components/Nano";
+import { PromptControls, PromptPeek } from "./components/PromptTab";
+import { forPromptTab, promptExamples, promptOf, promptScores, sheetGroups } from "./promptSet";
+import { ContactSheet } from "./components/ContactSheet";
 import { ContextMenu } from "./components/ContextMenu";
 import { LibraryDialog } from "./components/LibraryDialog";
 import { SettingsPanel } from "./components/SettingsPanel";
@@ -44,11 +52,12 @@ import { IconButton, Label, Range, Select } from "./components/controls";
 
 export default function StudioView(p) {
   const [theme, setTheme] = useState(
-    () => safeStorage.get("img2img-theme") || "dark",
+    () => safeStorage.get("mulen-theme") || "light",
   );
   // On phones the settings panel overlays the canvas, so it starts closed there.
   const [rightOpen, setRightOpen] = useState(() => window.innerWidth >= 900);
   const [progressReset, setProgressReset] = useState(false);
+  const [railWide, setRailWide] = useState(false);
   useEffect(() => {
     if (p.isGenerating || p.job.status !== "completed") {setProgressReset(false); return;}
     const timer = setTimeout(() => setProgressReset(true), 2500);
@@ -61,7 +70,9 @@ export default function StudioView(p) {
   const [filterModel, setFilterModel] = useState("");
   const [filterText, setFilterText] = useState("");
   const [tab, setTab] = useState("vari");
+  const [breederStatus, setBreederStatus] = useState("");
   const isAtelier = tab === "atelier";
+  const isBreeder = tab === "breeder";
   const isCanvas = tab === "results";
   // Start the GPU worker of the chosen checkpoints while the settings are still being chosen (first job skips the cold start).
   const warmIds = isAtelier ? (p.atelier?.modelIds || []).filter(id => !id.startsWith("mix:")).join(",") : "";
@@ -75,6 +86,9 @@ export default function StudioView(p) {
   }, [warmIds]);
   const isReimagine = tab === "reimagine";
   const isVari = tab === "vari";
+  const isPrompt = tab === "prompt";
+  const [peekId, setPeekId] = useState("");
+  const [sheetView, setSheetView] = useState(false);
   const isCollage = tab === "collage";
   const updateAtelier = patch => p.setAtelier(current => ({...current, ...patch}));
   const [thumbSize, setThumbSize] = useState(
@@ -123,13 +137,14 @@ export default function StudioView(p) {
       p.setError(error.message);
     }
   }
-  const [visible, setVisible] = useState(80);
+  // Every result is listed (images load lazily); the old cap of 80 hid most of a large feed.
+  const [visible, setVisible] = useState(Infinity);
   const inputRef = useRef(null),
     moreRef = useRef(null);
   const closeLibrary = useCallback(() => setLibraryOpen(false), []);
   // One feed per tab; the library holds them all. A pending placeholder (null) belongs to the tab of its own job.
-  const { atelier: atelierItems, reimagine: unclipItems, vari: variItems, collage: collageItems, results: canvasItems } = splitByMode(p.results, p.pendingModes);
-  const unfiltered = tab === "library" ? p.libraryItems : isAtelier ? atelierItems : isReimagine ? unclipItems : isVari ? variItems : isCollage ? collageItems : canvasItems;
+  const { prompt: promptItems, atelier: atelierItems, reimagine: unclipItems, vari: variItems, collage: collageItems, results: canvasItems } = splitByMode(p.results, p.pendingModes);
+  const unfiltered = tab === "library" ? p.libraryItems : isAtelier ? atelierItems : isReimagine ? unclipItems : isVari ? variItems : isPrompt ? promptItems : isCollage ? collageItems : canvasItems;
   // Plátno has no filter bar, so a filter set elsewhere must not silently hide its images.
   const items = filterItems(unfiltered, isCanvas ? { modelId: "", text: "" } : { modelId: filterModel, text: filterText });
   const filtering = !isCanvas && Boolean(filterModel || filterText.trim());
@@ -165,13 +180,13 @@ export default function StudioView(p) {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    safeStorage.set("img2img-theme", theme);
+    safeStorage.set("mulen-theme", theme);
   }, [theme]);
   useEffect(() => {
     safeStorage.set("img2img-thumb-size", String(thumbSize));
   }, [thumbSize]);
   useEffect(() => {
-    setVisible(80);
+    setVisible(Infinity);
     setSelection(new Set());
     setSelecting(false);
   }, [tab]);
@@ -187,6 +202,37 @@ export default function StudioView(p) {
     return () => observer.disconnect();
   }, [visible, count]);
 
+  // Prompt tab: a click marks a card (the left panel then shows its prompt and rating); a double click opens it.
+  const cardOf = (event) => event.target.closest?.("[data-item-id]");
+  const markCard = (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || selecting) return;
+    const card = cardOf(event);
+    if (!card || !event.target.closest(".card-image")) return;
+    event.stopPropagation();
+    setPeekId(card.dataset.itemId);
+  };
+  const markCardByKey = (event) => {
+    if (event.key !== " " || event.target !== event.target.closest(".card-image")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setPeekId(cardOf(event)?.dataset.itemId);
+  };
+  const openCard = (event) => {
+    const id = event.target.closest?.(".card-image") && cardOf(event)?.dataset.itemId;
+    const index = items.findIndex(item => item?.id === id);
+    if (index >= 0) open(items[index], index);
+  };
+  const peekItem = promptItems.find(item => item?.id === peekId) || null;
+  const peekInfo = peekItem && promptOf(peekItem);
+  const peekNode = <PromptPeek item={peekItem} modelName={peekItem ? modelNameFor(peekItem) : ""} marks={p.promptMarks}
+    score={peekInfo?.id ? promptScores(promptItems, p.promptMarks?.ratings)[peekInfo.id] : null}
+    onRate={async (id, value) => {
+      await p.changePromptMark({rating: {id, value}});
+      if (value !== "good") return;
+      await p.promoteToLibraryStart(id);
+      const promptId = promptOf(peekItem)?.id;
+      if (promptId && !p.promptMarks?.prompts?.[promptId]) await p.changePromptMark({prompt: {id: promptId, value: "proven"}});
+    }} onState={(id, value) => { p.changePromptMark({prompt: {id, value}}); if (value === "excluded" && peekItem) removeImage(peekItem); }} onDelete={removeImage} />;
   const open = (item, index) =>
     tab === "library"
       ? p.openLibraryImage(item)
@@ -362,7 +408,7 @@ export default function StudioView(p) {
   const viewerPool =
     p.selectedImage?.context === "library"
       ? p.libraryItems
-      : (isAtelier ? atelierItems : isReimagine ? unclipItems : isVari ? variItems : isCollage ? collageItems : canvasItems).filter(Boolean);
+      : (isAtelier ? atelierItems : isReimagine ? unclipItems : isVari ? variItems : isPrompt ? promptItems : isCollage ? collageItems : canvasItems).filter(Boolean);
   const viewerIndex = viewerPool.findIndex(
     (item) => item.id === p.selectedImage?.id,
   );
@@ -478,39 +524,59 @@ export default function StudioView(p) {
     </div>
   );
 
+  const useInVari = async (image) => {
+    const response = await fetch(buildImageUrl(image.url));
+    if (!response.ok) throw new Error("Obrázek se nepodařilo načíst.");
+    addFiles([new File([await response.blob()], `${image.id}.png`, { type: "image/png" })]);
+    setTab("vari");
+  };
+
   return (
-    <div className={`studio ${rightOpen ? "" : "right-hidden"}`}>
+    <div className={`studio ${rightOpen ? "" : "right-hidden"} ${isBreeder ? "is-breeder" : ""} ${railWide ? "rail-wide" : ""}`}>
       <nav className="icon-rail" aria-label="Navigace studia">
         <a href="#" className="brand-symbol" aria-label="Mulen Art">
           <img src="/favicon.svg?v=3" width="34" height="34" alt="" />
         </a>
+        <div className="rail-group">Tvorba</div>
         <button className={isVari ? "active" : ""} onClick={() => setTab("vari")} title="Vari — sourozenci jednoho obrázku přes OpenRouter a Venice">
-          <Layers3 /><span>VARI</span>
+          <Layers3 /><span data-name="Vari">VARI</span>
         </button>
         <button className={isReimagine ? "active" : ""} onClick={() => setTab("reimagine")} title="unCLIP — varianty z jednoho obrázku (SD 2.1 unCLIP, dříve Clipdrop Reimagine)">
-          <Shuffle /><span>UNCLIP</span>
+          <Shuffle /><span data-name="unCLIP">UNCLIP</span>
+        </button>
+        <button className={isPrompt ? "active" : ""} onClick={() => setTab("prompt")} title="Reduce — uložené prompty na redukci a odebírání, použité na vstupní obrázky">
+          <ScrollText /><span data-name="Reduce">REDUCE</span>
         </button>
         <button className={isAtelier ? "active" : ""} onClick={() => setTab("atelier")} title="Ateliér — tvorba bez vstupní fotografie">
-          <Sparkles /><span>ATELIÉR</span>
+          <Sparkles /><span data-name="Ateliér">ATELIÉR</span>
         </button>
+        <div className="rail-sep" /><div className="rail-group">Skládání</div>
         <button
           className={tab === "results" ? "active" : ""}
           onClick={() => setTab("results")}
           title="Plátno"
         >
           <Grid2X2 />
-          <span>PLÁTNO</span>
+          <span data-name="Plátno">PLÁTNO</span>
         </button>
         <button className={isCollage ? "active" : ""} onClick={() => setTab("collage")} title="Koláž — splynutí jednoho až deseti obrázků do jednoho díla">
-          <Combine /><span>KOLÁŽ</span>
+          <Combine /><span data-name="Koláž">KOLÁŽ</span>
         </button>
+        <button className={isBreeder ? "active" : ""} onClick={() => setTab("breeder")} title="Breeder — křížení obrazů vlastním modelem">
+          <Dna /><span data-name="Breeder">BREEDER</span>
+        </button>
+        <div className="rail-sep" /><div className="rail-group">Sbírka</div>
         <button
           className={tab === "library" ? "active" : ""}
           onClick={() => setTab("library")}
           title="Knihovna"
         >
           <Images />
-          <span>KNIHOVNA</span>
+          <span data-name="Knihovna">KNIHOVNA</span>
+        </button>
+        <button type="button" className="rail-expand" aria-expanded={railWide} title={railWide ? "Sbalit popisky" : "Rozbalit popisky"}
+          aria-label={railWide ? "Sbalit popisky" : "Rozbalit popisky"} onClick={() => setRailWide(value => !value)}>
+          {railWide ? <PanelLeftClose /> : <PanelLeftOpen />}<span data-name="Sbalit">SBALIT</span>
         </button>
         <div className="rail-bottom">
           <span className="online-dot" />
@@ -526,18 +592,19 @@ export default function StudioView(p) {
             <span className="online-dot" />
             Cloud GPU
           </span>
-          <IconButton
+          {breederStatus && !isBreeder && <button className="breeder-status-link" onClick={() => setTab("breeder")}>Breeder: {breederStatus}</button>}
+          {!isBreeder && <IconButton
             label={rightOpen ? "Skrýt pravý panel" : "Zobrazit pravý panel"}
             onClick={() => setRightOpen(!rightOpen)}
           >
             {rightOpen ? <PanelRightClose /> : <PanelRightOpen />}
-          </IconButton>
+          </IconButton>}
           <button
             className="theme-toggle"
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
           >
             {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
-            {theme === "dark" ? "LIGHT" : "DARK"}
+            {theme === "dark" ? "LIGHT" : "Tmavý vzhled"}
           </button>
           <IconButton label="Odhlásit se" onClick={signOut}>
             <LogOut />
@@ -545,7 +612,7 @@ export default function StudioView(p) {
         </div>
       </header>
       <aside className="left-panel control-panel">
-        {isAtelier ? <AtelierControls atelier={p.atelier} update={updateAtelier} models={p.models} archives={p.archives} archiveStatus={p.archiveStatus} reloadArchives={p.reloadArchives} generating={p.isGenerating} onGenerate={p.handleGenerateAtelier} onAddMix={p.addMix} onRemoveMix={p.removeMix} /> : isVari ? <VariControls value={p.vari} update={patch => p.setVari(current => ({...current, ...patch}))} models={p.nanoModels || []} inputCount={p.inputItems.length} generating={p.isGenerating} onGenerate={p.handleGenerateVari} inputBlock={inputBlock} showModels={!rightOpen} /> : isCollage ? <CollageControls value={p.collage} update={patch => p.setCollage(current => ({...current, ...patch}))} models={p.nanoModels || []} inputCount={p.inputItems.length} generating={p.isGenerating} onGenerate={p.handleGenerateCollage} inputBlock={inputBlock} /> : isReimagine ? <ReimagineControls value={p.reimagine} update={patch => p.setReimagine(current => ({...current, ...patch}))} inputCount={p.inputItems.length} generating={p.isGenerating} onGenerate={p.handleGenerateReimagine} inputBlock={inputBlock} /> : <>
+        {isPrompt ? <PromptControls marks={p.promptMarks} scores={promptScores(promptItems, p.promptMarks?.ratings)} examples={promptExamples(promptItems, p.promptMarks?.ratings)} onOpenExample={item => open(item, Math.max(0, items.indexOf(item)))} value={p.promptTab} update={patch => p.setPromptTab(current => ({...current, ...patch}))} models={p.nanoModels || []} inputCount={p.inputItems.length} generating={p.isGenerating} onGenerate={p.handleGeneratePrompt} inputBlock={inputBlock} showModels={!rightOpen} peek={peekNode} /> : isAtelier ? <AtelierControls atelier={p.atelier} update={updateAtelier} models={p.models} archives={p.archives} archiveStatus={p.archiveStatus} reloadArchives={p.reloadArchives} generating={p.isGenerating} onGenerate={p.handleGenerateAtelier} onAddMix={p.addMix} onRemoveMix={p.removeMix} /> : isVari ? <VariControls value={p.vari} update={patch => p.setVari(current => ({...current, ...patch}))} models={p.nanoModels || []} inputCount={p.inputItems.length} generating={p.isGenerating} onGenerate={p.handleGenerateVari} inputBlock={inputBlock} showModels={!rightOpen} /> : isCollage ? <CollageControls value={p.collage} update={patch => p.setCollage(current => ({...current, ...patch}))} models={p.nanoModels || []} inputCount={p.inputItems.length} generating={p.isGenerating} onGenerate={p.handleGenerateCollage} inputBlock={inputBlock} /> : isReimagine ? <ReimagineControls value={p.reimagine} update={patch => p.setReimagine(current => ({...current, ...patch}))} inputCount={p.inputItems.length} generating={p.isGenerating} onGenerate={p.handleGenerateReimagine} inputBlock={inputBlock} /> : <>
         <button
           className="primary-button generate"
           disabled={!p.inputItems.length || (p.generationMode === "checkpoint" && !idsForSource(p.selectedModelIds, p.checkpointSource).length)}
@@ -722,14 +789,14 @@ export default function StudioView(p) {
           <div>
             <h1>
               <span className="heading-glow" />
-              {tab === "library" ? "KNIHOVNA OBRÁZKŮ" : isAtelier ? "ATELIÉR · NOVÉ STUDIE" : isReimagine ? "UNCLIP · VARIANTY Z OBRÁZKU" : isVari ? "VARI · SOUROZENCI OBRAZU" : isCollage ? "KOLÁŽ · SPLYNUTÍ OBRAZŮ" : "PLÁTNO · HISTORIE GENEROVÁNÍ"}
+              {tab === "library" ? "KNIHOVNA OBRÁZKŮ" : isAtelier ? "ATELIÉR · NOVÉ STUDIE" : isReimagine ? "UNCLIP · VARIANTY Z OBRÁZKU" : isPrompt ? "REDUCE · REDUKCE OBRAZU" : isVari ? "VARI · SOUROZENCI OBRAZU" : isCollage ? "KOLÁŽ · SPLYNUTÍ OBRAZŮ" : "PLÁTNO · HISTORIE GENEROVÁNÍ"}
             </h1>
             <p>
               {tab === "library"
                 ? `${items.length} uložených obrázků`
                 : p.isGenerating
                   ? `Celá fronta: ${p.readyCount} / ${p.outputCount} hotovo`
-                  : isAtelier ? `${atelierItems.length} studií · bez vlastní vstupní fotografie` : isReimagine ? `${unclipItems.filter(Boolean).length} variant · varianty a metamorfózy bez promptu` : isVari ? `${variItems.filter(Boolean).length} variant · modely z Mulen Nano` : isCollage ? `${collageItems.filter(Boolean).length} koláží · modely z Mulen Nano` : `${canvasItems.filter(Boolean).length} vygenerovaných obrázků · historie zůstává na plátně`}
+                  : isPrompt ? `${promptItems.filter(Boolean).length} obrázků · uložené prompty, vlastní text se nezadává` : isAtelier ? `${atelierItems.length} studií · bez vlastní vstupní fotografie` : isReimagine ? `${unclipItems.filter(Boolean).length} variant · varianty a metamorfózy bez promptu` : isVari ? `${variItems.filter(Boolean).length} variant · modely z Mulen Nano` : isCollage ? `${collageItems.filter(Boolean).length} koláží · modely z Mulen Nano` : `${canvasItems.filter(Boolean).length} vygenerovaných obrázků · historie zůstává na plátně`}
             </p>
           </div>
           <button
@@ -745,6 +812,7 @@ export default function StudioView(p) {
           <div className="segmented tabs">
             <button aria-pressed={isVari} onClick={() => setTab("vari")}>Vari <span>{variItems.filter(Boolean).length}</span></button>
             <button aria-pressed={isReimagine} onClick={() => setTab("reimagine")}>unCLIP <span>{unclipItems.filter(Boolean).length}</span></button>
+            <button aria-pressed={isPrompt} onClick={() => setTab("prompt")}>Reduce <span>{promptItems.filter(Boolean).length}</span></button>
             <button aria-pressed={isAtelier} onClick={() => setTab("atelier")}>Ateliér <span>{atelierItems.filter(Boolean).length}</span></button>
             <button
               aria-pressed={tab === "results"}
@@ -761,6 +829,8 @@ export default function StudioView(p) {
             </button>
           </div>
           <div className="density-control">
+            <button type="button" className="density-step" aria-label="Menší miniatury" onClick={() => setThumbSize(Math.max(100, Number(size) - 40))}>−</button>
+            <button type="button" className="density-step" aria-label="Větší miniatury" onClick={() => setThumbSize(Math.min(440, Number(size) + 40))}>+</button>
             <Grid2X2 size={13} />
             <input
               type="range"
@@ -791,7 +861,10 @@ export default function StudioView(p) {
               onClick={() => {setSelecting(!selecting); setSelection(new Set());}}>
               <Check size={13} /> {selecting ? "Ukončit výběr" : "Vybrat více"}
             </button>
-            <span className="help-text">Kliknutím zvětšíš · ve výběru označíš rámečkem</span>
+            {isPrompt && <button className={`toolbar-button ${sheetView ? "active" : ""}`} aria-pressed={sheetView} onClick={() => setSheetView(!sheetView)}>
+              <Images size={13} /> {sheetView ? "Jednotlivé obrázky" : "Přehled"}
+            </button>}
+            <span className="help-text">{isPrompt && sheetView ? "Přehled: jeden obrázek na foto a model, čísla odpovídají promptům" : "Kliknutím zvětšíš · ve výběru označíš rámečkem"}</span>
           </div>
         )}
         {selection.size > 0 && (
@@ -823,7 +896,7 @@ export default function StudioView(p) {
             )}
           </div>
         )}
-        {tab !== "atelier" && !isCanvas && !isReimagine && !isVari && !isCollage && unfiltered.filter(Boolean).length > 1 && (
+        {tab !== "atelier" && !isCanvas && !isReimagine && !isVari && !isCollage && !isPrompt && unfiltered.filter(Boolean).length > 1 && (
           <div className="filter-bar" role="search">
             <select aria-label="Filtrovat podle modelu" value={filterModel} onChange={(event) => setFilterModel(event.target.value)}>
               <option value="">{TEXT.filterModelAll}</option>
@@ -838,8 +911,14 @@ export default function StudioView(p) {
           </div>
         )}
         {filtering && !count && <p className="help-text filter-empty">{TEXT.filterEmpty}</p>}
-        {count ? (
-          <div className="results-grid" style={{ "--thumb-size": `${size}px` }}>
+        {isPrompt && sheetView ? (
+          <div className="sheet-list">
+            {sheetGroups(promptItems).map(group => <ContactSheet key={group.key} group={group} selectedId={peekId}
+              onSelect={item => setPeekId(item.id)} onOpen={item => open(item, Math.max(0, items.indexOf(item)))} />)}
+            {!sheetGroups(promptItems).length && <p className="help-text">Zatím tu není žádný obrázek z uložené sady promptů.</p>}
+          </div>
+        ) : count ? (
+          <div className="results-grid" style={{ "--thumb-size": `${size}px` }} onClickCapture={isPrompt ? markCard : undefined} onKeyDownCapture={isPrompt ? markCardByKey : undefined} onDoubleClick={isPrompt ? openCard : undefined}>
             {Array.from({ length: Math.min(visible, count) }, (_, index) => {
               const item = items[index];
               return (
@@ -850,7 +929,7 @@ export default function StudioView(p) {
                   index={index}
                   generating={item ? false : p.isGenerating}
                   progress={item ? 0 : p.progressValue}
-                  selected={selection.has(item?.id)}
+                  selected={selection.has(item?.id) || (isPrompt && Boolean(item) && item.id === peekId)}
                   isLibrary={tab === "library"}
                   selectMode={selecting}
                   isSaved={savedIds.has(item?.id)}
@@ -894,10 +973,15 @@ export default function StudioView(p) {
           </div>
         )}
       </main>
-      <SettingsPanel p={p} isAtelier={isAtelier} isReimagine={isReimagine || isVari || isCollage} updateAtelier={updateAtelier} progressState={progressState}>
+      <SettingsPanel p={p} isAtelier={isAtelier} isReimagine={isReimagine || isVari || isCollage || isPrompt} updateAtelier={updateAtelier} progressState={progressState}>
         {/* Vari keeps its models here; with the panel closed they fall back to the left one so they stay reachable. */}
+        {isPrompt && rightOpen && <>
+          <ModelPicker models={(p.nanoModels || []).filter(forPromptTab)} value={p.promptTab.models} update={patch => p.setPromptTab(current => ({...current, ...patch}))} />
+        </>}
         {isVari && rightOpen && <ModelPicker models={p.nanoModels || []} value={p.vari.models} update={patch => p.setVari(current => ({...current, ...patch}))} />}
       </SettingsPanel>
+      <Breeder active={isBreeder} inputItems={p.inputItems} savedIds={savedIds} onSave={p.saveLibraryItem}
+        onUseImage={useInVari} onStatusChange={setBreederStatus} onComplete={p.loadLibrary} />
       <LibraryDialog open={libraryOpen} onClose={closeLibrary} suspended={Boolean(p.selectedImage) || compareOpen}
         items={p.libraryItems} models={p.models} actions={libraryActions} />
       {compareOpen && (
@@ -915,7 +999,7 @@ export default function StudioView(p) {
           hasPrev={viewerIndex > 0}
           hasNext={viewerIndex >= 0 && viewerIndex < viewerPool.length - 1}
           onReuse={() => reuse(p.selectedImage)}
-          onRepeat={() => repeat(p.selectedImage)}
+          onRepeat={p.selectedImage.settings?.generation_type === "breeder" ? undefined : () => repeat(p.selectedImage)}
           onDownload={p.downloadSelectedImage}
           gpuHourlyUsd={p.gpuHourlyUsd}
         />

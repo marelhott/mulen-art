@@ -4,6 +4,7 @@ import { useJobs, loadStoredJobs, EMPTY_JOB } from "./useJobs";
 import { averageWorkerSeconds, controlsFromSettings, usageLabel, isMixId, mixEntry, MIX_STORAGE_KEY, idsForSource, sourceOf, planVariants, DEFAULT_VARIANTS, VARIANTS_STORAGE_KEY, atelierBaseSeed, atelierFromSettings } from "./studioTools";
 import { randomId, safeStorage } from "./shared";
 import { DEFAULT_REIMAGINE, planReimagine, plannedImages, reimagineFromSettings } from "./reimagineTools";
+import { DEFAULT_PROMPT_TAB, EMPTY_MARKS, isPromptSettings, pickPrompts, planPrompt } from "./promptSet";
 import { DEFAULT_VARI, DEFAULT_COLLAGE, COLLAGE_MAX_SOURCES, forCollage, planVari, planCollage, plannedImages as nanoPlannedImages, variFromSettings, collageFromSettings, usableModels } from "./nanoTools";
 import { glitchSettings } from "./glitchTools";
 import { usePresets } from "./usePresets";
@@ -62,6 +63,18 @@ function App() {
     sampler: "dpmpp_2m", schedule: "karras"});
   const [reimagine, setReimagine] = useState(DEFAULT_REIMAGINE);
   const [vari, setVari] = useState(DEFAULT_VARI);
+  const [promptTab, setPromptTab] = useState(DEFAULT_PROMPT_TAB);
+  // Ratings of single images and the state (proven / excluded) of stored prompts; kept on the server.
+  const [promptMarks, setPromptMarks] = useState(EMPTY_MARKS);
+  useEffect(() => {
+    apiFetch("/api/prompt-marks").then(response => readJson(response, "Hodnocení se nepodařilo načíst.")).then(setPromptMarks).catch(() => {});
+  }, []);
+  async function changePromptMark(change) {
+    try {
+      const response = await apiFetch("/api/prompt-marks", {method: "PATCH", headers: {"Content-Type": "application/json"}, body: JSON.stringify(change)});
+      setPromptMarks(await readJson(response, "Hodnocení se nepodařilo uložit."));
+    } catch (error) { setError(error.message); }
+  }
   const [collage, setCollage] = useState(DEFAULT_COLLAGE);
   const [loraId, setLoraId] = useState("none");
   const [loraStrength, setLoraStrength] = useState(0.8);
@@ -143,6 +156,11 @@ function App() {
       if (id && isMixId(id) && mixEntry(id, serverModels)) setMixIds(current => (current.includes(id) ? current : [...current, id]));
       const seed = settings.seed !== undefined && id ? String(await atelierBaseSeed(settings.seed, id)) : "-1";
       setAtelier(current => ({...atelierFromSettings(settings, current), seed}));
+      return;
+    }
+    if (isPromptSettings(settings)) {
+      // The Prompt tab keeps its own models; the prompt text itself stays hidden and is chosen again from the set.
+      setPromptTab(current => ({...current, models: settings.nano_model ? [settings.nano_model] : current.models}));
       return;
     }
     if (settings?.generation_type === "vari") {
@@ -547,7 +565,7 @@ function App() {
         const response = await apiFetch("/api/generate-batch", {method: "POST", headers: {"Content-Type": "application/json"},
           body: JSON.stringify({inputs: [{name: call.name, source_id: call.sourceId}], settings: call.settings})});
         const data = await readJson(response, "Odeslání se nezdařilo.");
-        const jobs = data.jobs.map(job => ({...job, source_id: call.refId, source_name: call.name}));
+        const jobs = data.jobs.map(job => ({...job, source_id: call.refId, source_name: call.name, ...(call.feed ? {feed: call.feed} : {})}));
         const accepted = jobs.reduce((sum, job) => sum + job.expected_images, 0); sent += accepted;
         setActiveJobs(current => [...current, ...jobs]); setSubmittedOutputs(current => current + accepted);
         issues.push(...(data.errors || []));
@@ -575,6 +593,22 @@ function App() {
         let sourceId;
         try { sourceId = await uploadSource(item); } catch (error) { issues.push(`${item.file.name}: ${error.message}`); continue; }
         for (const settings of plan) calls.push({name: item.file.name, sourceId, refId: item.id, settings});
+      }
+      return calls;
+    });
+  }
+
+  // Prompt tab: every input x model x stored prompt is one single-image request; the prompts themselves stay hidden.
+  async function handleGeneratePrompt() {
+    const plan = planPrompt(promptTab, nanoModels, promptMarks);
+    if (!inputItems.length) {setError("Přidej obrázek, na který se prompty použijí."); return;}
+    if (!plan.length) {setError(pickPrompts(promptMarks, promptTab.selected).length ? "Vyber model, který má nastavený klíč." : "Zaškrtni aspoň jeden prompt."); return;}
+    await submitCalls("Prompt", inputItems.length * plan.length, async issues => {
+      const calls = [];
+      for (const item of inputItems) {
+        let sourceId;
+        try { sourceId = await uploadSource(item); } catch (error) { issues.push(`${item.file.name}: ${error.message}`); continue; }
+        for (const settings of plan) calls.push({name: item.file.name, sourceId, refId: item.id, settings, feed: "prompt"});
       }
       return calls;
     });
@@ -610,6 +644,14 @@ function App() {
     const data = await readJson(await apiFetch(`/api/library/${itemId}`, {method: "POST"}), "Uložení se nezdařilo.");
     setLibraryItems((current) => current.some((item) => item.id === itemId) ? current : [data.item, ...current]);
     setResults((current) => current.map((item) => item?.id === itemId ? {...item, saved_to_library: true} : item));
+  }
+
+  // A good rating: keep the image in the library and put it first there (the saved order is stored on the server).
+  async function promoteToLibraryStart(itemId) {
+    try {
+      if (!libraryItems.some((item) => item.id === itemId)) await saveLibraryItem(itemId);
+      await reorderLibraryItems([itemId, ...libraryItems.filter((item) => item.id !== itemId).map((item) => item.id)]);
+    } catch (error) { setError(error.message); }
   }
 
   async function deleteLibraryItem(itemId) {
@@ -778,7 +820,7 @@ function App() {
         downloadDataImage,
         downloadLibraryImage,
         downloadSelectedImage,
-        gpuHourlyUsd, nanoModels, vari, setVari, handleGenerateVari, collage, setCollage, handleGenerateCollage, applySettings, addMix, removeMix, variants, setVariants, variantsPlan, checkpointSource, setCheckpointSource, usageText: usageLabel(usage),
+        gpuHourlyUsd, nanoModels, vari, setVari, handleGenerateVari, promptTab, setPromptTab, handleGeneratePrompt, promptMarks, changePromptMark, promoteToLibraryStart, collage, setCollage, handleGenerateCollage, applySettings, addMix, removeMix, variants, setVariants, variantsPlan, checkpointSource, setCheckpointSource, usageText: usageLabel(usage),
         pendingModes,
       }}
     />

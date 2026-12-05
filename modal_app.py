@@ -54,6 +54,49 @@ gpu_image = (
     .add_local_dir("config", "/app/config")
 )
 
+# Separate runtime for the user's trained StyleGAN2 checkpoint.
+breeder_weights = modal.Volume.from_name("mulen-training-results")
+breeder_image = (
+    modal.Image.from_registry("nvidia/cuda:11.8.0-devel-ubuntu22.04", add_python="3.11")
+    .apt_install("git", "build-essential")
+    .pip_install("torch==2.0.1", "torchvision==0.15.2", "numpy<2", "pillow", "click", "requests", "tqdm", "ninja", "imageio", "imageio-ffmpeg", "psutil", "scipy")
+    .run_commands("git clone https://github.com/NVlabs/stylegan2-ada-pytorch.git /opt/stylegan2-ada")
+    .add_local_python_source("app_runtime")
+)
+
+
+@app.cls(image=breeder_image, gpu=["L4", "A10", "A100-40GB"], timeout=600,
+         scaledown_window=120, max_containers=1, volumes={"/results": breeder_weights})
+class BreederWorker:
+    @modal.enter()
+    def load(self):
+        from app_runtime.breeder_engine import Engine
+        self.engine = Engine()
+
+    @staticmethod
+    def _timed(work):
+        import time
+        import uuid
+        started = time.monotonic()
+        try:
+            return work()
+        finally:
+            try:
+                _, rate = gpu_rate()
+                record_spend("breeder-" + uuid.uuid4().hex, time.monotonic() - started, rate)
+            except Exception:
+                log.exception("Could not record Breeder GPU spend")
+
+    @modal.method()
+    def project(self, image_base64):
+        from app_runtime.core import decode_image
+        return self._timed(lambda: self.engine.project(decode_image(image_base64)))
+
+    @modal.method()
+    def generate(self, payload):
+        return self._timed(lambda: self.engine.generate(payload))
+
+
 # GPU concurrency: Modal autoscales each distinct model_id parameter as its own container pool,
 # so max_containers bounds ONE model's pool, not the whole app. The app-wide cost cap is enforced
 # here instead: at most MAX_GPU_JOBS jobs run at once across all models (one job = one GPU
@@ -104,15 +147,24 @@ def drain_pending(pending, payloads, slots, spawn, is_cancelled, on_started, on_
             continue
         if live >= cap:
             break
-        slots[job_id] = {"ts": now, "call_id": None}
         try:
-            call_id = spawn(job_id, payloads[job_id])
+            payload = payloads[job_id]
+        except KeyError:
+            release_slot(pending, job_id)
+            on_failed(job_id, RuntimeError("Queued job payload is missing"))
+            continue
+        kind = payload.get("generation_type")
+        if kind == "breeder" and any(entry.get("kind") == "breeder" for _, entry in slots.items()):
+            continue
+        slots[job_id] = {"ts": now, "call_id": None, "kind": kind}
+        try:
+            call_id = spawn(job_id, payload)
         except Exception as exc:
             release_slot(slots, job_id)
             on_failed(job_id, exc)
         else:
             if job_id in slots:  # the worker may already have finished and released it
-                slots[job_id] = {"ts": now, "call_id": call_id}
+                slots[job_id] = {"ts": now, "call_id": call_id, "kind": kind}
             on_started(job_id, call_id)
             live += 1
             started += 1
@@ -175,9 +227,13 @@ def cancel_call(call_id):
         pass
 
 
+def cancel_breeder_call(call_id):
+    modal.FunctionCall.from_id(call_id).cancel(terminate_containers=True)
+
+
 # Published Modal per-hour rates, used only for the UI's per-image estimate.
 # Modal reports an A10G as "NVIDIA A10", hence the "A10" key.
-GPU_RATES_USD_HOUR = {"L4": 0.80, "A10": 1.10}
+GPU_RATES_USD_HOUR = {"L4": 0.80, "A10": 1.10, "A100": 2.10}
 
 
 def gpu_rate():
@@ -409,6 +465,61 @@ class UnclipWorker:
                 log.warning(f"dispatch wake-up failed (the periodic sweep will catch up): {exc}")
 
 
+@app.function(image=base_image, volumes={"/outputs": outputs}, cpu=0.25, memory=512, timeout=1200)
+def breeder_job(job_id: str, payload: dict):
+    import base64
+    from pathlib import Path
+    from app_runtime.job_flags import is_job_cancelled
+    from app_runtime.server import now_iso, OUTPUTS_DIR
+    from app_runtime.breeder import store_results
+    record = jobs.get(job_id)
+    if not record:
+        release_slot(slots, job_id)
+        return
+    try:
+        if is_job_cancelled(jobs, job_id):
+            return
+        jobs[job_id] = {**record, "status": "running", "message": "Breeder vytváří obraz", "updated_at": now_iso()}
+        if payload["operation"] == "project":
+            outputs.reload()
+            source = Path("/outputs") / payload["source_file"]
+            encoded = base64.b64encode(source.read_bytes()).decode("ascii")
+            child = BreederWorker().project.spawn(encoded)
+        else:
+            child = BreederWorker().generate.spawn(payload["breeder_input"])
+        jobs[f"breeder-call:{job_id}"] = child.object_id
+        try:
+            if is_job_cancelled(jobs, job_id):
+                child.cancel(terminate_containers=True)
+                return
+            result = child.get(timeout=700)
+        except BaseException:
+            child.cancel(terminate_containers=True)
+            raise
+        finally:
+            release_slot(jobs, f"breeder-call:{job_id}")
+        if not is_job_cancelled(jobs, job_id):
+            outputs.reload()
+            result = store_results(result, payload["operation"], OUTPUTS_DIR, payload.get("recipe"))
+            outputs.commit()
+            current = jobs.get(job_id) or record
+            if not is_job_cancelled(jobs, job_id):
+                jobs[job_id] = {**current, "status": "completed", "progress": 1,
+                                "message": "Hotovo", "result": result, "updated_at": now_iso()}
+    except Exception as exc:
+        log.exception("Breeder job failed")
+        if not is_job_cancelled(jobs, job_id):
+            current = jobs.get(job_id) or record
+            jobs[job_id] = {**current, "status": "failed", "message": "Breeder selhal",
+                            "error": {"detail": str(exc)[:500]}, "updated_at": now_iso()}
+    finally:
+        release_slot(slots, job_id)
+        try:
+            dispatch.spawn()
+        except Exception:
+            log.exception("Could not wake GPU dispatcher")
+
+
 @app.function(
     image=nano_image, secrets=[nano_secret], volumes={"/models": models, "/outputs": outputs},
     cpu=1, memory=1024, min_containers=0, max_containers=20, scaledown_window=30, timeout=1500, retries=0,
@@ -437,6 +548,8 @@ def dispatch():
     def spawn(job_id, payload):
         if payload.get("generation_type") == "reimagine":
             return UnclipWorker().run.spawn(job_id, payload).object_id
+        if payload.get("generation_type") == "breeder":
+            return breeder_job.spawn(job_id, payload).object_id
         return ImageWorker(model_id=payload["model_id"]).run.spawn(job_id, payload).object_id
 
     def is_cancelled(job_id):
@@ -445,7 +558,8 @@ def dispatch():
 
     def on_started(job_id, call_id):
         jobs[f"call:{job_id}"] = call_id
-        if is_cancelled(job_id):  # cancelled in the instant between the check and the spawn
+        record = jobs.get(job_id) or {}
+        if is_cancelled(job_id) and record.get("generation_type") != "breeder":
             try:
                 cancel_call(call_id)
             except Exception:
@@ -503,6 +617,16 @@ def purge_deleted_images():
     print(f"purged {removed} deleted images and {orphans} unreferenced sources")
 
 
+def get_breeder_genes():
+    import json
+    from pathlib import Path
+    from app_runtime.breeder import gene_allowed
+    path = Path("/app/config/breeder-genes.json")
+    if not path.exists():
+        return []
+    return [gene for gene in json.loads(path.read_text())["genes"] if gene_allowed(gene["id"])]
+
+
 @app.function(
     image=base_image.add_local_dir("frontend/dist", "/app/frontend/dist"),
     volumes={"/outputs": outputs, "/state": state, "/archives": archives},
@@ -522,6 +646,7 @@ def web():
         jobs=jobs, usage=VolumeUsage("/state/usage.json", state), submit=spawn_job,
         refresh=outputs.reload, commit=outputs.commit, background_commit=True,
         cancel=cancel_call,
+        cancel_breeder=cancel_breeder_call,
         username=os.environ.get("STUDIO_USERNAME"), password=os.environ.get("STUDIO_PASSWORD"),
         monthly_limit=optional_int_env("MONTHLY_IMAGE_LIMIT"),
         spend=month_spend, monthly_budget_usd=optional_float_env("MONTHLY_BUDGET_USD"),
@@ -529,4 +654,5 @@ def web():
         frontend_dir="/app/frontend/dist",
         nano_models=lambda: nano_status.remote(),
         warm=lambda model_id: ImageWorker(model_id=model_id).warm.spawn(),
+        breeder_genes=lambda: get_breeder_genes(),
     )
